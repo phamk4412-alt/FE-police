@@ -31,22 +31,22 @@ export const defaultSupportCases: Incident[] = [
   },
 ];
 
-export function loadSupportCases() {
+export function loadSupportCases(fallbackCases: Incident[] = defaultSupportCases) {
   if (typeof window === "undefined") {
-    return defaultSupportCases;
+    return fallbackCases;
   }
 
   const savedCases = window.localStorage.getItem(SUPPORT_CASES_STORAGE_KEY);
 
   if (!savedCases) {
-    return defaultSupportCases;
+    return fallbackCases;
   }
 
   try {
     const parsedCases = JSON.parse(savedCases) as unknown;
-    return Array.isArray(parsedCases) ? (parsedCases as Incident[]) : defaultSupportCases;
+    return Array.isArray(parsedCases) ? (parsedCases as Incident[]) : fallbackCases;
   } catch {
-    return defaultSupportCases;
+    return fallbackCases;
   }
 }
 

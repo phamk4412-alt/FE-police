@@ -2,62 +2,23 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import DashboardStatCards, { type DashboardStatCardItem } from "../../components/common/DashboardStatCards";
 import DashboardLayout from "../../components/layout/DashboardLayout";
-import MapView from "../../components/map/MapView";
+import DutyWorkspace from "./support/DutyWorkspace";
 import AdminIcon from "../../components/admin/AdminIcons";
 import SupportNewsManager from "../news/SupportNewsManager";
 import SupportOfficerTracking from "./support/SupportOfficerTracking";
 import { SUPPORT_TAB_PATHS, type SupportTab } from "../../utils/constants";
-import { API_URL } from "../../services/api";
 import { deleteSupportIncident, getSupportIncidents, updateSupportIncidentStatus } from "../../services/supportIncidentService";
 import type { Incident } from "../../types/incident";
 import { loadSupportCases, saveSupportCases } from "../../utils/supportCasesStorage";
 import {
-  getIncidentCategory,
-  getIncidentCoordinates,
-  getIncidentCreatedAt,
-  getIncidentDetail,
   getIncidentId,
-  getIncidentImageUrls,
-  getIncidentPhone,
-  getIncidentReporterName,
   getIncidentStatus,
-  getIncidentTitle,
 } from "../../types/incident";
 
 const statusActions = ["Nhận xử lý", "Đang xử lý", "Hoàn thành"];
 const statusActionIcons = ["review", "activity", "check"] as const;
 
 const completedStatuses = ["completed", "done", "resolved", "Hoàn thành", "Đã hoàn thành", "Da xu ly", "Đã xử lý"];
-
-function formatDateTime(value: string) {
-  if (!value) {
-    return "Chưa rõ";
-  }
-
-  const date = new Date(value);
-
-  if (!Number.isFinite(date.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(date);
-}
-
-function resolveImageUrl(url: string) {
-  if (/^https?:\/\//i.test(url)) {
-    return url;
-  }
-
-  return `${API_URL}${url.startsWith("/") ? "" : "/"}${url}`;
-}
-
-function getCoordinateText(incident: Incident) {
-  const coordinates = getIncidentCoordinates(incident);
-  return coordinates ? `${coordinates[1].toFixed(6)}, ${coordinates[0].toFixed(6)}` : "Chưa có tọa độ";
-}
 
 function isCompletedStatus(status: string) {
   return completedStatuses.some((completedStatus) => completedStatus.toLowerCase() === status.toLowerCase());
@@ -90,10 +51,10 @@ function updateIncidentStatus(incident: Incident, status: string): Incident {
 function SupportDashboard() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [incidents, setIncidents] = useState<Incident[]>(() => loadSupportCases());
+  const [incidents, setIncidents] = useState<Incident[]>(() => loadSupportCases([]));
   const [selectedIncidentId, setSelectedIncidentId] = useState("");
   const [statusByIncident, setStatusByIncident] = useState<Record<string, string>>({});
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
 
   useEffect(() => {
     if (location.pathname.startsWith("/support/officers")) {
@@ -108,11 +69,12 @@ function SupportDashboard() {
           return;
         }
 
+        setLoadState("ready");
         setIncidents(items);
         saveSupportCases(items);
         setSelectedIncidentId((current) => current || (items[0] ? getIncidentId(items[0]) : ""));
       })
-      .catch(() => undefined);
+      .catch(() => { if (isMounted) setLoadState("error"); });
 
     return () => {
       isMounted = false;
@@ -235,163 +197,16 @@ function SupportDashboard() {
       <section className="page-title support-title">
         <p className="eyebrow support-icon-label"><AdminIcon name="support" /> Hỗ trợ hiện trường</p>
         <h2>Tiếp nhận và xử lý báo cáo</h2>
-        <span>Danh sách, bản đồ, ảnh hiện trường và thao tác xử lý nằm cùng một màn hình.</span>
+        <span>Ảnh hiện trường và thông tin Người dân trong cùng một không gian làm việc.</span>
       </section>
 
       <DashboardStatCards ariaLabel="Thống kê nhanh hỗ trợ" stats={supportStats} />
 
-      <section className="support-workspace">
-        <MapView
-          className="support-map"
-          incidents={incidents}
-          onIncidentSelect={handleSelectIncident}
-          role="support"
-          selectedIncident={selectedIncident}
-          title="Bản đồ báo cáo"
-          variant="full"
-        />
-
-        <aside className="support-side-panel">
-          <section className="panel support-list-panel">
-            <div className="section-heading support-panel-heading">
-              <div>
-                <span className="eyebrow support-icon-label"><AdminIcon name="file" /> Báo cáo</span>
-                <h2>Danh sách mới nhất</h2>
-              </div>
-              <span className="support-count">{incidents.length}</span>
-            </div>
-            <div className="support-report-list">
-              {incidents.map((incident) => {
-                const incidentId = getIncidentId(incident);
-                const displayStatus = statusByIncident[incidentId] || getIncidentStatus(incident);
-
-                return (
-                  <div className="support-report-row" key={incidentId}>
-                  <button
-                    className={`support-report-item ${incidentId === selectedIncidentId ? "is-active" : ""}`}
-                    type="button"
-                    onClick={() => handleSelectIncident(incident)}
-                  >
-                    <span className="support-status-icon" aria-hidden="true" />
-                    <span className="support-report-main">
-                      <strong>{getIncidentReporterName(incident)}</strong>
-                      <small>{getIncidentCategory(incident)}</small>
-                      <small>{getIncidentPhone(incident) || "Chưa có SĐT"}</small>
-                    </span>
-                    <span className="support-report-meta">
-                      <small>{formatDateTime(getIncidentCreatedAt(incident))}</small>
-                      <small>{displayStatus}</small>
-                    </span>
-                  </button>
-                    <button className="btn delete-button" type="button" onClick={() => handleDeleteCase(incidentId)}>
-                      <AdminIcon name="delete" /> Xóa
-                    </button>
-                  </div>
-                );
-              })}
-
-              {!incidents.length ? (
-              <div className="support-empty-state"><AdminIcon name="file" /> Chưa có báo cáo cần hỗ trợ.</div>
-              ) : null}
-            </div>
-          </section>
-
-          <section className="panel support-detail-panel">
-            <div className="section-heading">
-              <span className="eyebrow support-icon-label"><AdminIcon name="view" /> Chi tiết</span>
-              <h2>{selectedIncident ? getIncidentTitle(selectedIncident) : "Chưa chọn báo cáo"}</h2>
-            </div>
-
-            {selectedIncident ? (
-              <>
-                <dl className="support-detail-grid">
-                  <div>
-                    <dt className="support-icon-label"><AdminIcon name="user" /> Họ tên</dt>
-                    <dd>{getIncidentReporterName(selectedIncident)}</dd>
-                  </div>
-                  <div>
-                    <dt className="support-icon-label"><AdminIcon name="phone" /> SĐT</dt>
-                    <dd>{getIncidentPhone(selectedIncident) || "Chưa có"}</dd>
-                  </div>
-                  <div>
-                    <dt className="support-icon-label"><AdminIcon name="review" /> Loại vụ việc</dt>
-                    <dd>{getIncidentCategory(selectedIncident)}</dd>
-                  </div>
-                  <div>
-                    <dt className="support-icon-label"><AdminIcon name="mapPin" /> Tọa độ</dt>
-                    <dd>{getCoordinateText(selectedIncident)}</dd>
-                  </div>
-                  <div>
-                    <dt className="support-icon-label"><AdminIcon name="clock" /> Thời gian</dt>
-                    <dd>{formatDateTime(getIncidentCreatedAt(selectedIncident))}</dd>
-                  </div>
-                </dl>
-
-                <div className="support-description">
-                  <span>Mô tả</span>
-                  <p>{getIncidentDetail(selectedIncident) || "Không có mô tả."}</p>
-                </div>
-
-                <div className="support-photos">
-                  <div className="support-detail-subheading">
-                    <span className="support-icon-label"><AdminIcon name="image" /> Ảnh hiện trường</span>
-                    <small>{getIncidentImageUrls(selectedIncident).length} ảnh</small>
-                  </div>
-
-                  {getIncidentImageUrls(selectedIncident).length ? (
-                    <div className="support-photo-strip" aria-label="Ảnh hiện trường">
-                      {getIncidentImageUrls(selectedIncident).map((imageUrl, index) => {
-                        const resolvedUrl = resolveImageUrl(imageUrl);
-
-                        return (
-                          <button
-                            className="support-photo-thumb"
-                            key={`${imageUrl}-${index}`}
-                            type="button"
-                            onClick={() => setPreviewImage(resolvedUrl)}
-                          >
-                            <img src={resolvedUrl} alt={`Ảnh hiện trường ${index + 1}`} />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="support-no-photos">Không có ảnh hiện trường</p>
-                  )}
-                </div>
-
-                <div className="support-actions" aria-label="Hành động xử lý">
-                  {statusActions.map((action, index) => (
-                    <button
-                      className={
-                        statusByIncident[getIncidentId(selectedIncident)] === getStoredStatus(action)
-                          ? "btn btn-primary"
-                          : "btn btn-secondary"
-                      }
-                      key={action}
-                      type="button"
-                      onClick={() => handleStatusAction(action)}
-                    >
-                      <AdminIcon name={statusActionIcons[index]} /> {getActionLabel(action)}
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <div className="support-empty-state">Chọn một báo cáo để xem vị trí, mô tả và ảnh hiện trường.</div>
-            )}
-          </section>
-        </aside>
-      </section>
-
-      {previewImage ? (
-        <div className="support-image-modal" role="dialog" aria-modal="true" onClick={() => setPreviewImage(null)}>
-          <button className="support-modal-close" type="button" aria-label="Đóng ảnh" onClick={() => setPreviewImage(null)}>
-            <AdminIcon name="close" /> Đóng
-          </button>
-          <img src={previewImage} alt="Ảnh hiện trường phóng to" />
-        </div>
-      ) : null}
+      <DutyWorkspace incidents={incidents} selectedIncident={selectedIncident} statusByIncident={statusByIncident}
+        loadState={loadState} onSelect={handleSelectIncident} onDelete={handleDeleteCase}
+        actions={statusActions.map((action, index) => ({ label: index === 0 ? "Tiếp nhận xử lý" : getActionLabel(action), icon: statusActionIcons[index],
+          active: selectedIncident ? statusByIncident[getIncidentId(selectedIncident)] === getStoredStatus(action) : false,
+          onClick: () => handleStatusAction(action) }))} />
       </>
       )}
     </DashboardLayout>

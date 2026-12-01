@@ -26,7 +26,7 @@ export const sidebarGroups: Record<SidebarRole, SidebarGroup[]> = {
   ],
   support: [
     { label: "Điều hành", items: [
-      { label: "Bản đồ", to: `${SUPPORT_TAB_PATHS.duty}#map`, icon: "map" },
+      { label: "Bản đồ", to: `${SUPPORT_TAB_PATHS.review}#map`, icon: "map" },
       { label: "Theo dõi Công an", to: SUPPORT_TAB_PATHS.tracking, icon: "users", includeChildren: true },
       { label: "Thường trực", to: SUPPORT_TAB_PATHS.duty, icon: "activity" },
     ] },

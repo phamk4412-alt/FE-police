@@ -1,3 +1,4 @@
+import ReviewReportMap from "./ReviewReportMap";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminIcon, { type AdminIconName } from "../../../components/admin/AdminIcons";
@@ -132,6 +133,8 @@ export default function SupportReviewPage() {
               <strong>{available.length}</strong><h3>Tổng vụ việc</h3><p>Trong phạm vi minh họa</p>
             </article>
           </section>
+
+          <ReviewReportMap />
 
           <section className="review-panel" aria-label="Quản lý vụ việc minh họa">
             <div className="review-panel-top">
