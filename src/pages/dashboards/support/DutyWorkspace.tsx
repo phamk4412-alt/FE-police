@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import AdminIcon, { type AdminIconName } from "../../../components/admin/AdminIcons";
 import { API_URL } from "../../../services/api";
-import { getIncidentCategory, getIncidentCreatedAt, getIncidentDetail, getIncidentId, getIncidentImageUrls, getIncidentLocation, getIncidentPhone, getIncidentReporterName, getIncidentStatus, getIncidentCoordinates, type Incident } from "../../../types/incident";
+import { getIncidentCategory, getIncidentCreatedAt, getIncidentDetail, getIncidentId, getIncidentImageUrls, getIncidentLocation, getIncidentPhone, getIncidentReporterName, getIncidentStatus, getIncidentCoordinates, type IncidentPhoto, type Incident } from "../../../types/incident";
 import "./supportDuty.css";
 
 type Action = { label: string; icon: AdminIconName; active: boolean; onClick: () => void };
 const completed = /^(completed|done|resolved|hoàn thành|đã hoàn thành|da xu ly|đã xử lý)$/i;
-const fresh = /^(new|pending|mới|mới tiếp nhận|chờ tiếp nhận)$/i;
+const fresh = /^(new|pending|mới|mới tiếp nhận|moi tiep nhan|chờ tiếp nhận)$/i;
 const normalize = (text: string) => text.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{Diacritic}/gu, "").replaceAll("đ", "d");
 const dateText = (text: string) => text && Number.isFinite(Date.parse(text)) ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(new Date(text)) : text || "Chưa có dữ liệu";
 const imageUrl = (url: string) => /^(https?:|data:|blob:)/i.test(url) ? url : `${API_URL}${url.startsWith("/") ? "" : "/"}${url}`;
@@ -22,19 +22,23 @@ function categoryIcon(category: string): AdminIconName {
 function Info({ icon, title, children }: { icon: AdminIconName; title: string; children: ReactNode }) {
   return <section className="duty-info-group"><h4><AdminIcon name={icon} />{title}</h4>{children}</section>;
 }
-function Gallery({ urls, onPreview }: { urls: string[]; onPreview: (url: string) => void }) {
+function Gallery({ urls, photos, onPreview }: { urls: string[]; photos: IncidentPhoto[]; onPreview: (url: string) => void }) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState<string[]>([]);
   const activeIndex = Math.min(index, Math.max(0, urls.length - 1));
   const current = urls[activeIndex];
+  const photo = photos.find((item) => (item.Url || item.url) === current);
+  const photoLat = photo?.Latitude ?? photo?.latitude;
+  const photoLng = photo?.Longitude ?? photo?.longitude;
   return <section className="duty-gallery" aria-label="Ảnh hiện trường">
     <div className="duty-photo-frame"><div className="duty-photo-heading"><span><AdminIcon name="image" />Ảnh hiện trường</span><strong>{urls.length ? `Ảnh ${activeIndex + 1}/${urls.length}` : "0 ảnh"}</strong></div>
       <div className="duty-photo-stage" key={current || "empty"}>
         {current && !failed.includes(current) ? <><img src={imageUrl(current)} alt={`Ảnh hiện trường ${activeIndex + 1}`} onError={() => setFailed((items) => [...items, current])} />
           <button className="duty-zoom" type="button" onClick={() => onPreview(imageUrl(current))}><AdminIcon name="search" /> Xem ảnh lớn</button></> :
           <div className="duty-empty"><AdminIcon name="image" /><strong>{current ? "Không thể tải ảnh hiện trường" : "Báo cáo chưa có ảnh hiện trường"}</strong><p>{current ? "Vui lòng kiểm tra đường dẫn ảnh hoặc kết nối." : "Ảnh sẽ hiển thị khi báo cáo có dữ liệu."}</p></div>}
-      </div><div className="duty-photo-caption"><AdminIcon name="camera" /> Thời gian chụp ảnh: Chưa có dữ liệu</div>
+      </div><div className="duty-photo-caption"><AdminIcon name="camera" /> Thời gian chụp ảnh: {dateText(photo?.CapturedAt || photo?.capturedAt || "")}</div>
     </div>
+    {photo && <div className="duty-photo-caption">GPS của ảnh: {photoLat != null && photoLng != null ? `${photoLat}, ${photoLng}` : "Chưa có dữ liệu"}<br />Nguồn vị trí ảnh: {photo.LocationSource || photo.locationSource || "Chưa có dữ liệu"}</div>}
     {urls.length > 1 && <div className="duty-thumbnails">{urls.map((url, i) => <button key={`${url}-${i}`} type="button" className={activeIndex === i ? "is-selected" : ""} aria-label={`Chọn ảnh ${i + 1}`} aria-pressed={activeIndex === i} onClick={() => setIndex(i)}><img src={imageUrl(url)} alt={`Ảnh ${i + 1}`} /><span>{i + 1}</span></button>)}</div>}
   </section>;
 }
@@ -74,12 +78,12 @@ export default function DutyWorkspace({ incidents, selectedIncident, statusByInc
     <section className="duty-detail" aria-label="Chi tiết báo cáo">
       <header className="duty-detail-heading"><div><p className="eyebrow">Chi tiết báo cáo</p><h3>{id || "Chưa chọn báo cáo"}</h3></div>{selectedIncident && <span className={`duty-status ${completed.test(statusOf(selectedIncident)) ? "is-done" : ""}`}><AdminIcon name="activity" />{statusLabel(statusOf(selectedIncident))}</span>}</header>
       {selectedIncident ? <><div className="duty-detail-body" key={id}>
-        <Gallery key={id} urls={getIncidentImageUrls(selectedIncident)} onPreview={setPreview} />
+        <Gallery key={id} urls={getIncidentImageUrls(selectedIncident)} photos={selectedIncident.photos || []} onPreview={setPreview} />
         <div className="duty-information" ref={detailsRef} tabIndex={-1}>
           <div className="duty-incident-type"><span className="duty-category-icon"><AdminIcon name={categoryIcon(getIncidentCategory(selectedIncident))} /></span><div><small>Loại sự cố</small><strong>{getIncidentCategory(selectedIncident)}</strong></div></div>
           <Info icon="user" title="Người gửi"><strong>{selectedIncident.ReporterName || selectedIncident.reporterName || "Chưa có thông tin người gửi"}</strong><p>{getIncidentPhone(selectedIncident) || "Chưa có số điện thoại"}</p></Info>
-          <Info icon="mapPin" title="Vị trí báo cáo"><p>{getIncidentLocation(selectedIncident) || "Chưa có thông tin vị trí"}</p><span className="duty-gps">GPS: {coordinates ? `${coordinates[1].toFixed(6)}, ${coordinates[0].toFixed(6)}` : "Chưa có tọa độ"}</span></Info>
-          <Info icon="clock" title="Thông tin thời gian"><dl className="duty-times"><div><dt>Thời gian chụp ảnh</dt><dd>Chưa có dữ liệu</dd></div><div><dt>Thời gian xảy ra sự cố</dt><dd>Chưa có dữ liệu</dd></div><div><dt>Hệ thống tiếp nhận</dt><dd>{dateText(getIncidentCreatedAt(selectedIncident))}</dd></div></dl></Info>
+          <Info icon="mapPin" title="Vị trí báo cáo"><p>{selectedIncident.address || getIncidentLocation(selectedIncident) || "Chưa có thông tin vị trí"}</p><span className="duty-gps">GPS: {coordinates ? `${coordinates[1].toFixed(6)}, ${coordinates[0].toFixed(6)}` : "Chưa có tọa độ"}</span></Info>
+          <Info icon="clock" title="Thông tin thời gian"><dl className="duty-times"><div><dt>Thời gian chụp ảnh</dt><dd>Xem metadata của từng ảnh</dd></div><div><dt>Thời gian xảy ra sự cố</dt><dd>Chưa có dữ liệu</dd></div><div><dt>Hệ thống tiếp nhận</dt><dd>{dateText(getIncidentCreatedAt(selectedIncident))}</dd></div></dl></Info>
           <Info icon="file" title="Mô tả hiện trường"><p className="duty-description">{getIncidentDetail(selectedIncident) || "Chưa có mô tả hiện trường."}</p></Info>
           <div className="duty-ai"><h4><AdminIcon name="star" />Nhận diện AI</h4><span>Chưa có kết quả nhận diện</span><p>Chưa có dữ liệu nhận diện trong báo cáo hiện tại.</p></div>
         </div>

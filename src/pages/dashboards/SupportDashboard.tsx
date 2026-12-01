@@ -1,3 +1,4 @@
+import { watchSupportReports } from "../../services/supportRealtime";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import DashboardStatCards, { type DashboardStatCardItem } from "../../components/common/DashboardStatCards";
@@ -9,7 +10,7 @@ import SupportOfficerTracking from "./support/SupportOfficerTracking";
 import { SUPPORT_TAB_PATHS, type SupportTab } from "../../utils/constants";
 import { deleteSupportIncident, getSupportIncidents, updateSupportIncidentStatus } from "../../services/supportIncidentService";
 import type { Incident } from "../../types/incident";
-import { loadSupportCases, saveSupportCases } from "../../utils/supportCasesStorage";
+import { saveSupportCases } from "../../utils/supportCasesStorage";
 import {
   getIncidentId,
   getIncidentStatus,
@@ -40,18 +41,10 @@ function getActionLabel(action: string) {
   return action === statusActions[2] ? "Hoàn thành" : action;
 }
 
-function updateIncidentStatus(incident: Incident, status: string): Incident {
-  return {
-    ...incident,
-    Status: incident.Status ? status : incident.Status,
-    status,
-  };
-}
-
 function SupportDashboard() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [incidents, setIncidents] = useState<Incident[]>(() => loadSupportCases([]));
+  const [incidents, setIncidents] = useState<Incident[]>([]);
   const [selectedIncidentId, setSelectedIncidentId] = useState("");
   const [statusByIncident, setStatusByIncident] = useState<Record<string, string>>({});
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
@@ -61,24 +54,30 @@ function SupportDashboard() {
       return;
     }
 
+    if (location.pathname.startsWith("/support/news")) return;
     let isMounted = true;
-
-    getSupportIncidents()
-      .then((items) => {
-        if (!isMounted) {
-          return;
-        }
-
-        setLoadState("ready");
-        setIncidents(items);
-        saveSupportCases(items);
-        setSelectedIncidentId((current) => current || (items[0] ? getIncidentId(items[0]) : ""));
-      })
-      .catch(() => { if (isMounted) setLoadState("error"); });
-
-    return () => {
-      isMounted = false;
-    };
+    let loading = false;
+    let again = false;
+    async function refresh() {
+      if (loading) { again = true; return; }
+      loading = true;
+      do {
+        again = false;
+        try {
+          const items = await getSupportIncidents();
+          if (!isMounted) return;
+          setIncidents(items);
+          setStatusByIncident({});
+          saveSupportCases(items);
+          setLoadState("ready");
+          setSelectedIncidentId((current) => items.some((item) => getIncidentId(item) === current) ? current : items[0] ? getIncidentId(items[0]) : "");
+        } catch { if (isMounted) setLoadState("error"); }
+      } while (again && isMounted);
+      loading = false;
+    }
+    void refresh();
+    const stop = watchSupportReports(() => void refresh());
+    return () => { isMounted = false; stop(); };
   }, [location.pathname]);
 
   const selectedIncident = useMemo(
@@ -133,30 +132,14 @@ function SupportDashboard() {
 
     const incidentId = getIncidentId(selectedIncident);
     const nextStatus = getStoredStatus(action);
-    setIncidents((current) => {
-      const next = current.map((incident) =>
-        getIncidentId(incident) === incidentId ? updateIncidentStatus(incident, nextStatus) : incident,
-      );
-      saveSupportCases(next);
-      return next;
-    });
-
-    setStatusByIncident((current) => ({
-      ...current,
-      [incidentId]: nextStatus,
-    }));
-
     updateSupportIncidentStatus(incidentId, nextStatus)
-      .then((updatedIncident) => {
-        setIncidents((current) => {
-          const next = current.map((incident) =>
-            getIncidentId(incident) === incidentId ? updateIncidentStatus(updatedIncident, nextStatus) : incident,
-          );
-          saveSupportCases(next);
-          return next;
-        });
+      .then(async () => {
+        const items = await getSupportIncidents();
+        setIncidents(items);
+        setStatusByIncident({});
+        saveSupportCases(items);
       })
-      .catch(() => undefined);
+      .catch((error) => window.alert(error instanceof Error ? error.message : "Không thể cập nhật trạng thái."));
   }
 
   async function handleDeleteCase(id: string) {

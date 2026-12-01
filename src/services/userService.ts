@@ -75,15 +75,16 @@ export async function createIncidentWithImages(formData: FormData) {
     throw new Error(message);
   }
 
-  if (res.status === 204) {
-    return undefined as unknown as CreateIncidentResult;
-  }
+  if (res.status === 204) throw new Error("Backend chưa trả mã báo cáo đã lưu. Vui lòng thử lại.");
 
   const contentType = res.headers.get("content-type") || "";
 
   if (!contentType.includes("application/json")) {
-    return undefined as unknown as CreateIncidentResult;
+    throw new Error("Phản hồi lưu báo cáo không hợp lệ. Vui lòng thử lại.");
   }
 
-  return res.json() as Promise<CreateIncidentResult>;
+  const result = await res.json() as CreateIncidentResult;
+  const saved = result.Incident ?? result.incident;
+  if (!(saved?.Id || saved?.id)) throw new Error("Backend chưa xác nhận lưu báo cáo. Vui lòng thử lại.");
+  return result;
 }

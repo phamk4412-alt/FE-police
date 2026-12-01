@@ -6,8 +6,10 @@ interface UpdateIncidentStatusResult {
   incident?: Incident;
 }
 
-export function getSupportIncidents() {
-  return apiFetch<Incident[]>("/api/incidents?sort=created_desc");
+export async function getSupportIncidents() {
+  const items = await apiFetch<Incident[]>("/api/support/incidents");
+  if (!Array.isArray(items)) throw new Error("Danh sách báo cáo từ Backend không hợp lệ.");
+  return items;
 }
 
 export function deleteSupportIncident(id: string) {
