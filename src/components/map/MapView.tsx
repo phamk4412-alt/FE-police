@@ -42,6 +42,7 @@ interface MapViewProps {
   onIncidentsLoad?: (incidents: Incident[]) => void;
   onIncidentSelect?: (incident: Incident) => void;
   policeShiftStatus?: PoliceShiftStatus;
+  onPolicePosition?: (position: GeolocationPosition) => void;
   role?: MapRole;
   selectedIncident?: Incident | null;
   showModeControls?: boolean;
@@ -958,6 +959,7 @@ function MapView({
   onIncidentsLoad,
   onIncidentSelect,
   policeShiftStatus,
+  onPolicePosition,
   role = "user",
   selectedIncident = null,
   showModeControls = false,
@@ -1443,6 +1445,7 @@ function MapView({
 
     function sendPosition(position: GeolocationPosition, force = false) {
       latestPosition = position;
+      onPolicePosition?.(position);
       const now = Date.now();
       if (!force && now - lastSentAt < 5000) {
         return;
@@ -1498,7 +1501,7 @@ function MapView({
         void endPoliceShift(username).catch(() => undefined);
       }
     };
-  }, [currentPoliceUsername, role, user?.name, user?.email]);
+  }, [currentPoliceUsername, role, user?.name, user?.email, onPolicePosition]);
 
   useEffect(() => {
     const map = mapRef.current;
