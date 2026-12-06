@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import AdminIcon, { type AdminIconName } from "../../../components/admin/AdminIcons";
 import { API_URL } from "../../../services/api";
-import { getIncidentCategory, getIncidentCreatedAt, getIncidentDetail, getIncidentId, getIncidentImageUrls, getIncidentLocation, getIncidentPhone, getIncidentReporterName, getIncidentStatus, getIncidentCoordinates, type IncidentPhoto, type Incident } from "../../../types/incident";
+import { getPoliceAcceptance, getIncidentCategory, getIncidentCreatedAt, getIncidentDetail, getIncidentId, getIncidentImageUrls, getIncidentLocation, getIncidentPhone, getIncidentReporterName, getIncidentStatus, getIncidentCoordinates, type IncidentPhoto, type Incident } from "../../../types/incident";
 import "./supportDuty.css";
 
 type Action = { label: string; icon: AdminIconName; active: boolean; onClick: () => void };
@@ -61,6 +61,7 @@ export default function DutyWorkspace({ incidents, selectedIncident, statusByInc
   const filters = [{ key: "all", label: "Tất cả", test: () => true }, { key: "new", label: "Mới", test: (item: Incident) => fresh.test(statusOf(item)) }, { key: "active", label: "Đang xử lý", test: (item: Incident) => !completed.test(statusOf(item)) && !fresh.test(statusOf(item)) }, { key: "done", label: "Hoàn thành", test: (item: Incident) => completed.test(statusOf(item)) }];
   const visible = incidents.filter((item) => filters.find((entry) => entry.key === filter)!.test(item) && normalize(`${getIncidentId(item)} ${getIncidentCategory(item)} ${getIncidentLocation(item)} ${getIncidentReporterName(item)}`).includes(normalize(query.trim())));
   const id = selectedIncident ? getIncidentId(selectedIncident) : "";
+  const acceptance = selectedIncident ? getPoliceAcceptance(selectedIncident) : null;
   const coordinates = selectedIncident ? getIncidentCoordinates(selectedIncident) : null;
   return <div className="duty-workspace">
     <aside className="duty-queue">
@@ -84,10 +85,11 @@ export default function DutyWorkspace({ incidents, selectedIncident, statusByInc
           <Info icon="user" title="Người gửi"><strong>{selectedIncident.ReporterName || selectedIncident.reporterName || "Chưa có thông tin người gửi"}</strong><p>{getIncidentPhone(selectedIncident) || "Chưa có số điện thoại"}</p></Info>
           <Info icon="mapPin" title="Vị trí báo cáo"><p>{selectedIncident.address || getIncidentLocation(selectedIncident) || "Chưa có thông tin vị trí"}</p><span className="duty-gps">GPS: {coordinates ? `${coordinates[1].toFixed(6)}, ${coordinates[0].toFixed(6)}` : "Chưa có tọa độ"}</span></Info>
           <Info icon="clock" title="Thông tin thời gian"><dl className="duty-times"><div><dt>Thời gian chụp ảnh</dt><dd>Xem metadata của từng ảnh</dd></div><div><dt>Thời gian xảy ra sự cố</dt><dd>Chưa có dữ liệu</dd></div><div><dt>Hệ thống tiếp nhận</dt><dd>{dateText(getIncidentCreatedAt(selectedIncident))}</dd></div></dl></Info>
+          <Info icon="police" title="Police tiếp nhận vụ việc">{acceptance ? <><strong>{acceptance.Name}</strong><p>{acceptance.Username || acceptance.PoliceId}</p><p>Tiếp nhận lúc: {dateText(acceptance.AcceptedAt || "")}</p><span className="duty-gps">Đã tiếp nhận</span></> : <p>Chưa có Police tiếp nhận</p>}</Info>
           <Info icon="file" title="Mô tả hiện trường"><p className="duty-description">{getIncidentDetail(selectedIncident) || "Chưa có mô tả hiện trường."}</p></Info>
           <div className="duty-ai"><h4><AdminIcon name="star" />Nhận diện AI</h4><span>Chưa có kết quả nhận diện</span><p>Chưa có dữ liệu nhận diện trong báo cáo hiện tại.</p></div>
         </div>
-      </div><footer className="duty-actions"><span><AdminIcon name="refresh" /> Dữ liệu theo báo cáo hiện có</span><div><button className="btn btn-secondary" type="button" onClick={() => { detailsRef.current?.scrollIntoView({ block: "nearest" }); detailsRef.current?.focus({ preventScroll: true }); }}><AdminIcon name="file" />Xem hồ sơ</button>{actions.map((action, index) => <button key={action.label} type="button" className={`btn ${action.active || index === 0 ? "btn-primary" : "btn-secondary"}`} onClick={action.onClick}><AdminIcon name={action.icon} />{action.label}</button>)}</div></footer></> : <div className="duty-empty"><AdminIcon name="review" /><strong>Chọn một báo cáo để bắt đầu</strong><p>Ảnh hiện trường và thông tin chi tiết sẽ hiển thị tại đây.</p></div>}
+      </div><footer className="duty-actions"><span><AdminIcon name="refresh" /> Dữ liệu theo báo cáo hiện có</span><div><button className="btn btn-secondary duty-dispatch" type="button" disabled title="Chức năng đang phát triển"><AdminIcon name="send" />Điều phối · Đang phát triển</button><button className="btn btn-secondary" type="button" onClick={() => { detailsRef.current?.scrollIntoView({ block: "nearest" }); detailsRef.current?.focus({ preventScroll: true }); }}><AdminIcon name="file" />Xem hồ sơ</button>{actions.map((action, index) => <button key={action.label} type="button" className={`btn ${action.active || index === 0 ? "btn-primary" : "btn-secondary"}`} onClick={action.onClick}><AdminIcon name={action.icon} />{action.label}</button>)}</div></footer></> : <div className="duty-empty"><AdminIcon name="review" /><strong>Chọn một báo cáo để bắt đầu</strong><p>Ảnh hiện trường và thông tin chi tiết sẽ hiển thị tại đây.</p></div>}
     </section>
     {preview && <ImagePreview url={preview} onClose={() => setPreview(null)} />}
   </div>;

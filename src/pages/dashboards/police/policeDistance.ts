@@ -12,7 +12,7 @@ export function policeDistance(origin: [number, number], target: [number, number
   return 6371000 * 2 * Math.atan2(Math.sqrt(Math.min(1, a)), Math.sqrt(Math.max(0, 1 - a)));
 }
 export function formatPoliceDistance(meters: number | null) {
-  if (meters === null) return "Chưa tính được khoảng cách";
+  if (meters === null) return "Chưa xác định khoảng cách";
   return meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} km`;
 }
 export function rankPoliceReports<T>(items: T[], origin: [number, number] | null, coordinates: (item: T) => [number, number] | null) {

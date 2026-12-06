@@ -1,6 +1,13 @@
 export interface IncidentPhoto { Url?: string; CapturedAt?: string | null; TimeSource?: string | null; Latitude?: number | null; Longitude?: number | null; LocationSource?: string | null; url?: string; capturedAt?: string | null; timeSource?: string | null; latitude?: number | null; longitude?: number | null; locationSource?: string | null; }
 
+export interface PoliceAcceptance { PoliceId: string; Name: string; Username: string; AcceptedAt: string | null; Status: string; }
+export function getPoliceAcceptance(incident: Incident) { return incident.PoliceAcceptance || incident.policeAcceptance || null; }
+
 export interface Incident {
+  PoliceAcceptance?: PoliceAcceptance | null;
+  policeAcceptance?: PoliceAcceptance | null;
+  Address?: string | null;
+  Photos?: IncidentPhoto[];
   address?: string | null;
   photos?: IncidentPhoto[];
   updatedAt?: string;

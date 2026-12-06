@@ -73,3 +73,4 @@
 .review-report-map .map-card { border:0; border-radius:0; }
 .review-report-map .map-heading { display:none; }
 @media(max-width:760px) { .dashboard-content:has(.duty-workspace) .dashboard-stats-grid { grid-template-columns:minmax(0,1fr); }.dashboard-content:has(.duty-workspace) .dashboard-stat-card { min-height:88px; } }
+.duty-workspace .duty-dispatch:disabled {opacity:.6;cursor:not-allowed;transform:none}
