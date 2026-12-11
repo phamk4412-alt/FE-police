@@ -13,6 +13,8 @@ export interface IotAlert {
 export function getIotAlert(incident: Incident) { return incident.iot || null; }
 
 export interface Incident {
+  publicCompletedAt?: string | null;
+  publicPublishedAt?: string | null;
   iot?: IotAlert | null;
   source?: string;
   PoliceAcceptance?: PoliceAcceptance | null;

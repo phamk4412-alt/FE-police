@@ -8,6 +8,8 @@ import policeCarMarker from "../../assets/police-car-marker.png";
 import { useAuth } from "../../auth/AuthContext";
 import { getAuthToken } from "../../auth/authToken";
 import { API_URL, apiFetch } from "../../services/api";
+import { getPublicMapIncidents } from "../../services/publicIncidentService";
+import { watchPublicIncidents } from "../../services/supportRealtime";
 import type { Incident } from "../../types/incident";
 import { getPoliceShiftLabel, type PoliceShiftStatus } from "../../types/policeShift";
 import "./policePositionPopup.css";
@@ -487,7 +489,7 @@ function createIncidentMarker(incident: Incident, isActive: boolean) {
 function createIncidentPopup(
   incident: Incident,
   onDirections?: (incident: Incident) => void,
-  options: { includeReporter?: boolean } = {},
+  options: { includeReporter?: boolean; publicOnly?: boolean } = {},
 ) {
   const popupContent = document.createElement("div");
   popupContent.className = "incident-map-popup";
@@ -500,11 +502,17 @@ function createIncidentPopup(
   body.className = "map-popup-body";
   const details = document.createElement("div");
   details.className = "incident-map-popup-details";
-  if (options.includeReporter !== false) {
+  if (!options.publicOnly && options.includeReporter !== false) {
     appendPopupRow(details, "Người gửi", getIncidentReporterName(incident));
   }
   appendPopupRow(details, "Loại", getIncidentCategory(incident));
-  appendPopupRow(details, "Thời gian", formatPopupDateTime(getIncidentCreatedAt(incident)));
+  if (options.publicOnly) {
+    appendPopupRow(details, "Mô tả", incident.Detail || "Chưa có mô tả công khai");
+    appendPopupRow(details, "Hoàn thành", incident.publicCompletedAt ? formatPopupDateTime(incident.publicCompletedAt) : "Chưa ghi nhận");
+    appendPopupRow(details, "Công khai", incident.publicPublishedAt ? formatPopupDateTime(incident.publicPublishedAt) : "Chưa ghi nhận");
+  } else {
+    appendPopupRow(details, "Thời gian", formatPopupDateTime(getIncidentCreatedAt(incident)));
+  }
   appendPopupRow(details, "Địa chỉ", getIncidentLocation(incident));
   appendPopupRow(details, "Trạng thái", getIncidentStatus(incident));
   body.appendChild(details);
@@ -736,7 +744,7 @@ function updateCrimeView(map: mapboxgl.Map, mode: MapMode, view: CrimeView, isSu
 }
 
 function isIncidentInPeriod(incident: Incident, period: CrimePeriod) {
-  const createdAt = getIncidentCreatedAt(incident);
+  const createdAt = incident.publicCompletedAt || incident.publicPublishedAt || getIncidentCreatedAt(incident);
 
   if (!createdAt) {
     return true;
@@ -986,6 +994,7 @@ function MapView({
   const [currentLocation, setCurrentLocation] = useState<[number, number] | null>(null);
   const [facilities, setFacilities] = useState<FacilityMarker[]>(fallbackFacilityMarkers);
   const [crimeDataIncidents, setCrimeDataIncidents] = useState<Incident[]>([]);
+  const [publicIncidents, setPublicIncidents] = useState<Incident[]>([]);
   const [policeLocations, setPoliceLocations] = useState<PoliceLocation[]>([]);
   const [locationFeedState, setLocationFeedState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [mode, setMode] = useState<MapMode>(initialMode);
@@ -1021,8 +1030,8 @@ function MapView({
   );
   const canUseDirections = !isSupportMap && mode === "normal" && (role === "police" || (role === "user" && showModeControls));
   const crimeIncidents = useMemo(
-    () => (isSupportMap ? [] : incidents.length ? incidents : crimeDataIncidents),
-    [crimeDataIncidents, incidents, isSupportMap],
+    () => (isSupportMap ? [] : role === "user" ? publicIncidents : incidents.length ? incidents : crimeDataIncidents),
+    [crimeDataIncidents, incidents, isSupportMap, publicIncidents, role],
   );
   const markerIncidents = useMemo(
     () => {
@@ -1193,31 +1202,26 @@ function MapView({
   }, [isSupportMap, onIncidentsLoad]);
 
   useEffect(() => {
-    if (isSupportMap || incidents.length) {
-      const timeoutId = window.setTimeout(() => setCrimeDataIncidents([]), 0);
-      return () => window.clearTimeout(timeoutId);
+    if (isSupportMap || (role !== "user" && incidents.length)) return;
+    let active = true; let sequence = 0;
+    async function refresh() {
+      const request = ++sequence;
+      try {
+        const items = await (role === "user" ? getPublicMapIncidents() : fetchCrimeIncidents());
+        if (!active || request !== sequence) return;
+        if (role === "user") {
+          popupRef.current?.remove();
+          setPublicIncidents(items);
+        } else setCrimeDataIncidents(items);
+      } catch {
+        if (active && request === sequence && role === "user") { popupRef.current?.remove(); setPublicIncidents([]); }
+      }
     }
-
-    let isMounted = true;
-
-    function loadCrimeIncidents() {
-      fetchCrimeIncidents()
-        .then((items) => {
-          if (isMounted) {
-            setCrimeDataIncidents(items);
-          }
-        })
-        .catch(() => undefined);
-    }
-
-    loadCrimeIncidents();
-    const intervalId = window.setInterval(loadCrimeIncidents, 10000);
-
-    return () => {
-      isMounted = false;
-      window.clearInterval(intervalId);
-    };
-  }, [incidents.length, isSupportMap]);
+    void refresh();
+    const stop = role === "user" ? watchPublicIncidents(() => void refresh()) : undefined;
+    const interval = window.setInterval(() => void refresh(), 10000);
+    return () => { active = false; stop?.(); window.clearInterval(interval); };
+  }, [incidents.length, isSupportMap, role]);
 
   useEffect(() => {
     if (!mapContainerRef.current || !MAPBOX_TOKEN || mapRef.current) {
@@ -1626,7 +1630,7 @@ function MapView({
             maxWidth: "320px",
             offset: 28,
           }).setDOMContent(
-            createIncidentPopup(incident, role === "police" && canUseDirections ? startIncidentDirections : undefined),
+            createIncidentPopup(incident, role === "police" && canUseDirections ? startIncidentDirections : undefined, { publicOnly: role === "user" }),
           ),
         )
         .addTo(map);
@@ -1822,7 +1826,7 @@ function MapView({
         offset: 16,
       })
         .setLngLat(event.lngLat)
-        .setDOMContent(createIncidentPopup(incident, undefined, { includeReporter: false }))
+        .setDOMContent(createIncidentPopup(incident, undefined, { includeReporter: false, publicOnly: role === "user" }))
         .addTo(mapRef.current);
     }
 
@@ -1830,7 +1834,7 @@ function MapView({
     return () => {
       map.off("click", handleClick);
     };
-  }, [filteredIncidents, isSupportMap, mode]);
+  }, [filteredIncidents, isSupportMap, mode, role]);
 
   return (
     <section className={`map-card map-card-${variant} map-wrapper ${isCitizenMap ? "map-card-citizen" : ""} ${className}`.trim()} id="map">

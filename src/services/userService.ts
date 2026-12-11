@@ -1,13 +1,14 @@
 import { getAuthToken } from "../auth/authToken";
 import { API_URL, apiFetch } from "./api";
 import type { Incident } from "../types/incident";
+import { getPublicMapIncidents } from "./publicIncidentService";
 
 export function getUserReports() {
   return apiFetch<Incident[]>("/api/user/report-history?limit=25");
 }
 
 export function getIncidents() {
-  return apiFetch<Incident[]>("/api/incidents?sort=created_desc");
+  return getPublicMapIncidents();
 }
 
 export interface CreateIncidentPayload {

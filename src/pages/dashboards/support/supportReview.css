@@ -263,3 +263,13 @@ body:has(.review-dialog[open]) { overflow: hidden; }
     transition: none !important;
   }
 }
+/* Evidence and persisted publication decisions. */
+.review-api-error { padding: 16px; border: 1px solid #b84b59; border-radius: 12px; color: #ffb4bf; background: #321720; margin-bottom: 16px; }
+.review-evidence-map { min-height: 340px; } .review-evidence-map .map-view { min-height: 340px; }
+.review-preserve-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-privacy-confirm { display: flex; gap: 12px; align-items: flex-start; margin: 20px 0; line-height: 1.6; }
+.review-privacy-confirm input { margin-top: 5px; accent-color: #ff3157; }
+.review-history-item { border-bottom: 1px solid var(--review-edge); padding: 16px 0; }
+.review-detail-title h3 { overflow-wrap: anywhere; }
+.review-detail-content .police-photo-stage img { object-fit: contain; }
+.review-detail-content .police-photo-stage { max-height: 420px; }
