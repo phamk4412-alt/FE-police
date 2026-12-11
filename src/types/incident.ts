@@ -3,7 +3,18 @@ export interface IncidentPhoto { Url?: string; CapturedAt?: string | null; TimeS
 export interface PoliceAcceptance { PoliceId: string; Name: string; Username: string; AcceptedAt: string | null; Status: string; }
 export function getPoliceAcceptance(incident: Incident) { return incident.PoliceAcceptance || incident.policeAcceptance || null; }
 
+export type IotCallOutcome = "no_answer" | "safe" | "danger";
+export interface IotCallAttempt { id: string; outcome: IotCallOutcome; note: string; supportName: string; createdAt: string; }
+/** Cảnh báo từ camera IoT: Hỗ trợ gọi người liên hệ để xác nhận trước khi chuyển Cảnh sát. */
+export interface IotAlert {
+  deviceId: string; deviceName: string; contactName: string; contactPhone: string;
+  aiSummary: string; aiAvailable: boolean; maxAttempts: number; callAttempts: IotCallAttempt[];
+}
+export function getIotAlert(incident: Incident) { return incident.iot || null; }
+
 export interface Incident {
+  iot?: IotAlert | null;
+  source?: string;
   PoliceAcceptance?: PoliceAcceptance | null;
   policeAcceptance?: PoliceAcceptance | null;
   Address?: string | null;

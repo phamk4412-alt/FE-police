@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import AdminIcon, { type AdminIconName } from "../../../components/admin/AdminIcons";
 import { API_URL } from "../../../services/api";
-import { getPoliceAcceptance, getIncidentCategory, getIncidentCreatedAt, getIncidentDetail, getIncidentId, getIncidentImageUrls, getIncidentLocation, getIncidentPhone, getIncidentReporterName, getIncidentStatus, getIncidentCoordinates, type IncidentPhoto, type Incident } from "../../../types/incident";
+import IotAlertPanel from "./IotAlertPanel";
+import { getIotAlert, getPoliceAcceptance, getIncidentCategory, getIncidentCreatedAt, getIncidentDetail, getIncidentId, getIncidentImageUrls, getIncidentLocation, getIncidentPhone, getIncidentReporterName, getIncidentStatus, getIncidentCoordinates, type IncidentPhoto, type Incident, type IotCallOutcome } from "../../../types/incident";
 import "./supportDuty.css";
 
 type Action = { label: string; icon: AdminIconName; active: boolean; onClick: () => void };
 const completed = /^(completed|done|resolved|hoàn thành|đã hoàn thành|da xu ly|đã xử lý)$/i;
-const fresh = /^(new|pending|mới|mới tiếp nhận|moi tiep nhan|chờ tiếp nhận)$/i;
+const fresh = /^(new|verifying|pending|mới|mới tiếp nhận|moi tiep nhan|chờ tiếp nhận)$/i;
 const normalize = (text: string) => text.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{Diacritic}/gu, "").replaceAll("đ", "d");
 const dateText = (text: string) => text && Number.isFinite(Date.parse(text)) ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(new Date(text)) : text || "Chưa có dữ liệu";
 const imageUrl = (url: string) => /^(https?:|data:|blob:)/i.test(url) ? url : `${API_URL}${url.startsWith("/") ? "" : "/"}${url}`;
 function statusLabel(status: string) {
   if (completed.test(status)) return "Hoàn thành";
+  if (/^verifying$/i.test(status)) return "Chờ gọi xác nhận";
   if (fresh.test(status)) return "Mới tiếp nhận";
   return /^(processing|in_progress)$/i.test(status) ? "Đang xử lý" : status;
 }
@@ -49,9 +51,10 @@ function ImagePreview({ url, onClose }: { url: string; onClose: () => void }) {
     <button type="button" autoFocus onClick={onClose}><AdminIcon name="close" /> Đóng ảnh</button><img src={url} alt="Ảnh hiện trường phóng to" />
   </dialog>;
 }
-export default function DutyWorkspace({ incidents, selectedIncident, statusByIncident, loadState, onSelect, onDelete, actions }: {
+export default function DutyWorkspace({ incidents, selectedIncident, statusByIncident, loadState, onSelect, onDelete, onIotCallAttempt, actions }: {
   incidents: Incident[]; selectedIncident: Incident | null; statusByIncident: Record<string, string>; loadState: "loading" | "ready" | "error";
   onSelect: (incident: Incident) => void; onDelete: (id: string) => void; actions: Action[];
+  onIotCallAttempt: (id: string, outcome: IotCallOutcome, note: string) => Promise<void>;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -63,6 +66,7 @@ export default function DutyWorkspace({ incidents, selectedIncident, statusByInc
   const id = selectedIncident ? getIncidentId(selectedIncident) : "";
   const acceptance = selectedIncident ? getPoliceAcceptance(selectedIncident) : null;
   const coordinates = selectedIncident ? getIncidentCoordinates(selectedIncident) : null;
+  const iotAlert = selectedIncident ? getIotAlert(selectedIncident) : null;
   return <div className="duty-workspace">
     <aside className="duty-queue">
       <header><p className="eyebrow">Hàng đợi báo cáo</p><h3>Báo cáo mới nhất <span>{incidents.length}</span></h3></header>
@@ -71,7 +75,7 @@ export default function DutyWorkspace({ incidents, selectedIncident, statusByInc
       {loadState !== "ready" && <p className={`duty-load is-${loadState}`} role="status">{loadState === "loading" ? "Đang tải báo cáo…" : "Không thể tải báo cáo. Dữ liệu đã lưu được giữ lại nếu có."}</p>}
       <div className="duty-report-list">{visible.map((item) => <div className={`duty-report-row ${id === getIncidentId(item) ? "is-selected" : ""}`} key={getIncidentId(item)}>
         <button className="duty-report" type="button" aria-pressed={id === getIncidentId(item)} onClick={() => onSelect(item)}><span className={`duty-category-icon icon-${categoryIcon(getIncidentCategory(item))}`}><AdminIcon name={categoryIcon(getIncidentCategory(item))} /></span>
-          <span className="duty-report-copy"><span className="duty-report-id">{getIncidentId(item)} {fresh.test(statusOf(item)) && <em>Mới</em>}</span><strong>{getIncidentCategory(item)}</strong><small><AdminIcon name="mapPin" />{getIncidentLocation(item) || "Chưa có khu vực"}</small><small><AdminIcon name="clock" />{dateText(getIncidentCreatedAt(item))}</small><small>{statusLabel(statusOf(item))}</small></span><AdminIcon name="chevronRight" /></button>
+          <span className="duty-report-copy"><span className="duty-report-id">{getIncidentId(item)} {fresh.test(statusOf(item)) && <em>Mới</em>}{getIotAlert(item) && <em className="duty-iot-tag">Camera IoT</em>}</span><strong>{getIncidentCategory(item)}</strong><small><AdminIcon name="mapPin" />{getIncidentLocation(item) || "Chưa có khu vực"}</small><small><AdminIcon name="clock" />{dateText(getIncidentCreatedAt(item))}</small><small>{statusLabel(statusOf(item))}</small></span><AdminIcon name="chevronRight" /></button>
         <button className="duty-delete" aria-label={`Xóa báo cáo ${getIncidentId(item)}`} type="button" onClick={() => onDelete(getIncidentId(item))}><AdminIcon name="delete" /></button>
       </div>)}</div>
       {!visible.length && loadState !== "loading" && <div className="duty-empty"><AdminIcon name="file" /><strong>{incidents.length ? "Không có báo cáo phù hợp" : "Chưa có báo cáo"}</strong><p>{incidents.length ? "Thử thay đổi từ khóa hoặc trạng thái." : "Danh sách sẽ cập nhật khi có dữ liệu báo cáo."}</p></div>}
@@ -81,13 +85,15 @@ export default function DutyWorkspace({ incidents, selectedIncident, statusByInc
       {selectedIncident ? <><div className="duty-detail-body" key={id}>
         <Gallery key={id} urls={getIncidentImageUrls(selectedIncident)} photos={selectedIncident.photos || []} onPreview={setPreview} />
         <div className="duty-information" ref={detailsRef} tabIndex={-1}>
+          {iotAlert && selectedIncident && <IotAlertPanel alert={iotAlert} waiting={/^verifying$/i.test(statusOf(selectedIncident))}
+            onCallAttempt={(outcome, note) => onIotCallAttempt(id, outcome, note)} />}
           <div className="duty-incident-type"><span className="duty-category-icon"><AdminIcon name={categoryIcon(getIncidentCategory(selectedIncident))} /></span><div><small>Loại sự cố</small><strong>{getIncidentCategory(selectedIncident)}</strong></div></div>
           <Info icon="user" title="Người gửi"><strong>{selectedIncident.ReporterName || selectedIncident.reporterName || "Chưa có thông tin người gửi"}</strong><p>{getIncidentPhone(selectedIncident) || "Chưa có số điện thoại"}</p></Info>
           <Info icon="mapPin" title="Vị trí báo cáo"><p>{selectedIncident.address || getIncidentLocation(selectedIncident) || "Chưa có thông tin vị trí"}</p><span className="duty-gps">GPS: {coordinates ? `${coordinates[1].toFixed(6)}, ${coordinates[0].toFixed(6)}` : "Chưa có tọa độ"}</span></Info>
           <Info icon="clock" title="Thông tin thời gian"><dl className="duty-times"><div><dt>Thời gian chụp ảnh</dt><dd>Xem metadata của từng ảnh</dd></div><div><dt>Thời gian xảy ra sự cố</dt><dd>Chưa có dữ liệu</dd></div><div><dt>Hệ thống tiếp nhận</dt><dd>{dateText(getIncidentCreatedAt(selectedIncident))}</dd></div></dl></Info>
           <Info icon="police" title="Police tiếp nhận vụ việc">{acceptance ? <><strong>{acceptance.Name}</strong><p>{acceptance.Username || acceptance.PoliceId}</p><p>Tiếp nhận lúc: {dateText(acceptance.AcceptedAt || "")}</p><span className="duty-gps">Đã tiếp nhận</span></> : <p>Chưa có Police tiếp nhận</p>}</Info>
           <Info icon="file" title="Mô tả hiện trường"><p className="duty-description">{getIncidentDetail(selectedIncident) || "Chưa có mô tả hiện trường."}</p></Info>
-          <div className="duty-ai"><h4><AdminIcon name="star" />Nhận diện AI</h4><span>Chưa có kết quả nhận diện</span><p>Chưa có dữ liệu nhận diện trong báo cáo hiện tại.</p></div>
+          {!iotAlert && <div className="duty-ai"><h4><AdminIcon name="star" />Nhận diện AI</h4><span>Chưa có kết quả nhận diện</span><p>Chưa có dữ liệu nhận diện trong báo cáo hiện tại.</p></div>}
         </div>
       </div><footer className="duty-actions"><span><AdminIcon name="refresh" /> Dữ liệu theo báo cáo hiện có</span><div><button className="btn btn-secondary duty-dispatch" type="button" disabled title="Chức năng đang phát triển"><AdminIcon name="send" />Điều phối · Đang phát triển</button><button className="btn btn-secondary" type="button" onClick={() => { detailsRef.current?.scrollIntoView({ block: "nearest" }); detailsRef.current?.focus({ preventScroll: true }); }}><AdminIcon name="file" />Xem hồ sơ</button>{actions.map((action, index) => <button key={action.label} type="button" className={`btn ${action.active || index === 0 ? "btn-primary" : "btn-secondary"}`} onClick={action.onClick}><AdminIcon name={action.icon} />{action.label}</button>)}</div></footer></> : <div className="duty-empty"><AdminIcon name="review" /><strong>Chọn một báo cáo để bắt đầu</strong><p>Ảnh hiện trường và thông tin chi tiết sẽ hiển thị tại đây.</p></div>}
     </section>

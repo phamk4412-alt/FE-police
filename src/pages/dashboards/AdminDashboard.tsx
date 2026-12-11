@@ -4,6 +4,7 @@ import AccountDetailModal from "../../components/admin/AccountDetailModal";
 import AccountFilters from "../../components/admin/AccountFilters";
 import AccountStatsCards from "../../components/admin/AccountStatsCards";
 import AccountTable from "../../components/admin/AccountTable";
+import AdminIotDevices from "../../components/admin/AdminIotDevices";
 import { roleLabels, statusLabels } from "../../components/admin/adminAccountMeta";
 import DashboardLayout from "../../components/layout/DashboardLayout";
 import {
@@ -155,6 +156,8 @@ function AdminDashboard() {
             onView={setSelectedUser}
           />
         )}
+
+        <AdminIotDevices />
 
         <section className="admin-secondary-grid">
           <article className="admin-panel" id="activity-log">

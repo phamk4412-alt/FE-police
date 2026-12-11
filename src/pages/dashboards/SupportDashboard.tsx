@@ -7,8 +7,8 @@ import DutyWorkspace from "./support/DutyWorkspace";
 import AdminIcon from "../../components/admin/AdminIcons";
 import SupportNewsManager from "../news/SupportNewsManager";
 import SupportOfficerTracking from "./support/SupportOfficerTracking";
-import { deleteSupportIncident, getSupportIncidents, updateSupportIncidentStatus } from "../../services/supportIncidentService";
-import type { Incident } from "../../types/incident";
+import { addIotCallAttempt, deleteSupportIncident, getSupportIncidents, updateSupportIncidentStatus } from "../../services/supportIncidentService";
+import type { Incident, IotCallOutcome } from "../../types/incident";
 import { saveSupportCases } from "../../utils/supportCasesStorage";
 import {
   getIncidentId,
@@ -140,6 +140,18 @@ function SupportDashboard() {
       .catch((error) => window.alert(error instanceof Error ? error.message : "Không thể cập nhật trạng thái."));
   }
 
+  async function handleIotCallAttempt(id: string, outcome: IotCallOutcome, note: string) {
+    const result = await addIotCallAttempt(id, outcome, note);
+    const items = await getSupportIncidents();
+    setIncidents(items);
+    saveSupportCases(items);
+    if (result.forwardedToPolice) {
+      window.alert(outcome === "danger"
+        ? "Đã chuyển cảnh báo cho Cảnh sát."
+        : `Gọi ${result.missedCalls} lần không được. Đã tự động chuyển cho Cảnh sát.`);
+    }
+  }
+
   async function handleDeleteCase(id: string) {
     const confirmed = window.confirm("Bạn có chắc muốn xóa vụ án này không?");
 
@@ -176,7 +188,7 @@ function SupportDashboard() {
       <DashboardStatCards ariaLabel="Thống kê nhanh hỗ trợ" stats={supportStats} />
 
       <DutyWorkspace incidents={incidents} selectedIncident={selectedIncident} statusByIncident={statusByIncident}
-        loadState={loadState} onSelect={handleSelectIncident} onDelete={handleDeleteCase}
+        loadState={loadState} onSelect={handleSelectIncident} onDelete={handleDeleteCase} onIotCallAttempt={handleIotCallAttempt}
         actions={statusActions.map((action, index) => ({ label: index === 0 ? "Tiếp nhận xử lý" : getActionLabel(action), icon: statusActionIcons[index],
           active: selectedIncident ? statusByIncident[getIncidentId(selectedIncident)] === getStoredStatus(action) : false,
           onClick: () => handleStatusAction(action) }))} />
