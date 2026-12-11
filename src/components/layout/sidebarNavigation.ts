@@ -1,10 +1,10 @@
 import type { AdminIconName } from "../admin/AdminIcons";
 import type { UserRole } from "../../types/user";
-import { ROLE_HOME_PATHS, SUPPORT_TAB_PATHS } from "../../utils/constants";
+import { POLICE_HISTORY_PATH, ROLE_HOME_PATHS, SUPPORT_TAB_PATHS } from "../../utils/constants";
 
 export type SidebarRole = Exclude<UserRole, "admin">;
 
-type SidebarItem = {
+export type SidebarItem = {
   label: string;
   to: string;
   icon: AdminIconName;
@@ -13,37 +13,43 @@ type SidebarItem = {
 
 type SidebarGroup = { label: string; items: SidebarItem[] };
 
-const settings = { label: "Cài đặt", to: "#settings", icon: "settings" } as const;
-
+// One menu per role: the sidebar on desktop and the bottom tab bar on mobile both read
+// these groups, so labels and destinations stay identical everywhere.
 export const sidebarGroups: Record<SidebarRole, SidebarGroup[]> = {
   user: [
     { label: "Dịch vụ", items: [
-      { label: "Bảng điều khiển", to: ROLE_HOME_PATHS.user, icon: "chart" },
+      { label: "Trang chủ", to: ROLE_HOME_PATHS.user, icon: "shield" },
       { label: "Bản đồ", to: "/user/map", icon: "map" },
       { label: "Tin tức", to: "/user/news", icon: "file", includeChildren: true },
     ] },
-    { label: "Hệ thống", items: [settings] },
   ],
   support: [
     { label: "Điều hành", items: [
-      { label: "Bản đồ", to: `${SUPPORT_TAB_PATHS.review}#map`, icon: "map" },
-      { label: "Theo dõi Công an", to: SUPPORT_TAB_PATHS.tracking, icon: "users", includeChildren: true },
       { label: "Thường trực", to: SUPPORT_TAB_PATHS.duty, icon: "activity" },
+      { label: "Duyệt vụ việc", to: SUPPORT_TAB_PATHS.review, icon: "review" },
+      { label: "Theo dõi Công an", to: SUPPORT_TAB_PATHS.tracking, icon: "users", includeChildren: true },
     ] },
     { label: "Nội dung", items: [
-      { label: "Duyệt vụ việc", to: SUPPORT_TAB_PATHS.review, icon: "review" },
       { label: "Tin tức", to: SUPPORT_TAB_PATHS.news, icon: "file", includeChildren: true },
     ] },
-    { label: "Hệ thống", items: [settings] },
   ],
   police: [
     { label: "Điều hành", items: [
       { label: "Bảng điều khiển", to: ROLE_HOME_PATHS.police, icon: "chart" },
-      { label: "Bản đồ", to: "#map", icon: "map" },
-      { label: "Báo cáo / Vụ việc", to: "#incidents", icon: "review" },
+      { label: "Vụ việc", to: `${ROLE_HOME_PATHS.police}#incidents`, icon: "review" },
+      { label: "Bản đồ", to: `${ROLE_HOME_PATHS.police}#map`, icon: "map" },
+      { label: "Lịch sử vụ việc", to: POLICE_HISTORY_PATH, icon: "clock" },
     ] },
-    { label: "Hệ thống", items: [settings] },
   ],
+};
+
+/** Short labels for the mobile tab bar, where width is tight. */
+export const mobileTabLabels: Partial<Record<string, string>> = {
+  "Bảng điều khiển": "Tổng quan",
+  "Theo dõi Công an": "Công an",
+  "Duyệt vụ việc": "Duyệt",
+  "Lịch sử vụ việc": "Lịch sử",
+  "Thường trực": "Trực",
 };
 
 const normalizePath = (pathname: string) => pathname.replace(/\/+$/, "") || "/";

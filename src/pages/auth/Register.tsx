@@ -3,8 +3,8 @@ import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import GoogleSignInButton from "../../auth/GoogleSignInButton";
 import Button from "../../components/common/Button";
-import VietnameseDecor from "../../components/common/VietnameseDecor";
-import { APP_NAME } from "../../utils/constants";
+import ThemeToggle from "../../components/common/ThemeToggle";
+import "./auth.css";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -55,87 +55,69 @@ function Register() {
   }
 
   return (
-    <main className="login-page">
-      <VietnameseDecor variant="auth" />
-      <section className="login-hero">
-        <p className="eyebrow">Dự án Cảnh sát</p>
-        <h1>{APP_NAME}</h1>
-        <p className="login-hero-lead">
-          Tạo tài khoản người dân để gửi báo cáo sự cố và theo dõi tình hình an ninh quanh bạn.
-        </p>
-      </section>
-
-      <section className="login-card google-login-card">
-        <div className="section-heading">
-          <h2>Tạo tài khoản</h2>
-          <p className="login-card-subtitle">Tài khoản mới có vai trò người dân. Quản trị viên sẽ cấp vai trò khác nếu cần.</p>
+    <main className="auth-page">
+      <header className="auth-top">
+        <Link className="auth-brand" to="/">
+          <strong>Cảnh sát TP.HCM</strong>
+          <span>Trung tâm điều hành thông minh</span>
+        </Link>
+        <div className="auth-top-end">
+          <ThemeToggle />
+          <Link className="auth-back" to="/"><span aria-hidden="true">←</span> Trang giới thiệu</Link>
         </div>
+      </header>
+      <div className="auth-grid">
+        <section className="auth-intro" aria-labelledby="register-title">
+          <h1 id="register-title">Tạo tài khoản.</h1>
+          <p className="auth-lead">
+            Tài khoản người dân để gửi báo cáo sự cố và theo dõi tình hình an ninh quanh bạn. Quản trị viên sẽ cấp vai trò
+            khác nếu cần.
+          </p>
+        </section>
 
-        <form className="auth-form" onSubmit={handleSubmit}>
-          <label className="field" htmlFor="register-name">
-            <span>Họ và tên</span>
-            <input
-              autoComplete="name"
-              id="register-name"
-              maxLength={160}
-              onChange={(event) => setDisplayName(event.target.value)}
-              required
-              value={displayName}
-            />
-          </label>
-          <label className="field" htmlFor="register-email">
-            <span>Email</span>
-            <input
-              autoComplete="email"
-              id="register-email"
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              type="email"
-              value={email}
-            />
-          </label>
-          <label className="field" htmlFor="register-password">
-            <span>Mật khẩu</span>
-            <input
-              autoComplete="new-password"
-              id="register-password"
-              minLength={MIN_PASSWORD_LENGTH}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-              type="password"
-              value={password}
-            />
-          </label>
-          <label className="field" htmlFor="register-confirm-password">
-            <span>Nhập lại mật khẩu</span>
-            <input
-              autoComplete="new-password"
-              id="register-confirm-password"
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              required
-              type="password"
-              value={confirmPassword}
-            />
-          </label>
-          <Button disabled={isSubmitting} type="submit">
-            {isSubmitting ? "Đang tạo tài khoản..." : "Tạo tài khoản"}
-          </Button>
-        </form>
-        {formError ? <p className="auth-error">{formError}</p> : null}
+        <section className="auth-panel" aria-labelledby="register-form-title">
+          <h2 id="register-form-title">Thông tin tài khoản</h2>
+          <form className="auth-form" onSubmit={handleSubmit}>
+            <div className="auth-field">
+              <label htmlFor="register-name">Họ và tên</label>
+              <input autoComplete="name" id="register-name" maxLength={160}
+                onChange={(event) => setDisplayName(event.target.value)} required value={displayName} />
+            </div>
+            <div className="auth-field">
+              <label htmlFor="register-email">Email</label>
+              <input autoComplete="email" id="register-email" onChange={(event) => setEmail(event.target.value)}
+                required type="email" value={email} />
+            </div>
+            <div className="auth-field">
+              <label htmlFor="register-password">Mật khẩu</label>
+              <input autoComplete="new-password" id="register-password" minLength={MIN_PASSWORD_LENGTH}
+                aria-describedby="register-password-hint" onChange={(event) => setPassword(event.target.value)}
+                required type="password" value={password} />
+              <small id="register-password-hint">Ít nhất {MIN_PASSWORD_LENGTH} ký tự.</small>
+            </div>
+            <div className="auth-field">
+              <label htmlFor="register-confirm-password">Nhập lại mật khẩu</label>
+              <input autoComplete="new-password" id="register-confirm-password"
+                onChange={(event) => setConfirmPassword(event.target.value)} required type="password"
+                value={confirmPassword} />
+            </div>
+            <Button className="auth-submit" disabled={isSubmitting} type="submit">
+              {isSubmitting ? "Đang tạo tài khoản..." : "Tạo tài khoản"}
+              <span aria-hidden="true">→</span>
+            </Button>
+          </form>
+          {formError ? <p className="auth-message is-error" role="alert">{formError}</p> : null}
 
-        <div className="auth-divider">
-          <span>hoặc</span>
-        </div>
-
-        <GoogleSignInButton
-          onCredential={(credential) => void runSignUp(() => signInWithGoogle(credential))}
-          text="signup_with"
-        />
-
-        <p className="auth-secondary-action">
-          Đã có tài khoản? <Link to="/login">Đăng nhập</Link>
-        </p>
-      </section>
+          <p className="auth-divider">hoặc</p>
+          <div className="auth-google">
+            <GoogleSignInButton fitContainer
+              onCredential={(credential) => void runSignUp(() => signInWithGoogle(credential))}
+              text="signup_with"
+            />
+          </div>
+          <p className="auth-switch">Đã có tài khoản? <Link to="/login">Đăng nhập</Link></p>
+        </section>
+      </div>
     </main>
   );
 }

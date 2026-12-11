@@ -1,36 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import VietnameseDecor, { type VietnameseDecorVariant } from "../common/VietnameseDecor";
-import AnimatedDashboardDecor from "../common/AnimatedDashboardDecor";
+import "./dashboardShell.css";
 import type { UserRole } from "../../types/user";
-import type { SupportTab } from "../../utils/constants";
 import Header from "./Header";
+import MobileTabBar from "./MobileTabBar";
 import Sidebar from "./Sidebar";
 
-const defaultDecorByRole: Record<Exclude<UserRole, "support" | "police">, VietnameseDecorVariant> = {
-  admin: "admin",
-  user: "user-home",
-};
-
 interface DashboardLayoutProps {
-  activeSupportTab?: SupportTab;
-  activeUserTab?: "home" | "map" | "news";
   children: ReactNode;
-  decorVariant?: VietnameseDecorVariant;
-  onSupportTabChange?: (tab: SupportTab) => void;
-  onUserTabChange?: (tab: "home" | "map" | "news") => void;
   role: UserRole;
 }
 
-function DashboardLayout({
-  activeSupportTab,
-  activeUserTab,
-  children,
-  decorVariant,
-  onSupportTabChange,
-  onUserTabChange,
-  role,
-}: DashboardLayoutProps) {
+function DashboardLayout({ children, role }: DashboardLayoutProps) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const drawerRef = useRef<HTMLElement>(null);
@@ -99,6 +80,9 @@ function DashboardLayout({
         isMobileNavOpen ? "is-mobile-nav-open" : ""
       }`}
     >
+      <a className="skip-link" href="#main-content">
+        Bỏ qua đến nội dung chính
+      </a>
       <Sidebar
         drawerRef={drawerRef}
         isCollapsed={isSidebarCollapsed}
@@ -115,22 +99,16 @@ function DashboardLayout({
         onClick={() => setIsMobileNavOpen(false)}
       />
       <div className="dashboard-main" inert={groupedSidebar && isMobileNavOpen}>
-        {role === "support" || role === "police"
-          ? <AnimatedDashboardDecor />
-          : <VietnameseDecor variant={decorVariant || defaultDecorByRole[role]} />}
         <Header
-          activeSupportTab={activeSupportTab}
-          activeUserTab={activeUserTab}
           isMobileNavOpen={isMobileNavOpen}
           onMenuClick={() => {
             if (document.activeElement instanceof HTMLElement) menuTriggerRef.current = document.activeElement;
             setIsMobileNavOpen((current) => !current);
           }}
-          onSupportTabChange={onSupportTabChange}
-          onUserTabChange={onUserTabChange}
           role={role}
         />
-        <main className="dashboard-content">{children}</main>
+        <main className="dashboard-content" id="main-content" tabIndex={-1}>{children}</main>
+        {role !== "admin" ? <MobileTabBar role={role} /> : null}
       </div>
     </div>
   );

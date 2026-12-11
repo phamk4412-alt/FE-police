@@ -1,13 +1,12 @@
 import { watchSupportReports } from "../../services/supportRealtime";
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import DashboardStatCards, { type DashboardStatCardItem } from "../../components/common/DashboardStatCards";
 import DashboardLayout from "../../components/layout/DashboardLayout";
 import DutyWorkspace from "./support/DutyWorkspace";
 import AdminIcon from "../../components/admin/AdminIcons";
 import SupportNewsManager from "../news/SupportNewsManager";
 import SupportOfficerTracking from "./support/SupportOfficerTracking";
-import { SUPPORT_TAB_PATHS, type SupportTab } from "../../utils/constants";
 import { deleteSupportIncident, getSupportIncidents, updateSupportIncidentStatus } from "../../services/supportIncidentService";
 import type { Incident } from "../../types/incident";
 import { saveSupportCases } from "../../utils/supportCasesStorage";
@@ -43,7 +42,6 @@ function getActionLabel(action: string) {
 
 function SupportDashboard() {
   const location = useLocation();
-  const navigate = useNavigate();
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [selectedIncidentId, setSelectedIncidentId] = useState("");
   const [statusByIncident, setStatusByIncident] = useState<Record<string, string>>({});
@@ -158,19 +156,11 @@ function SupportDashboard() {
     }
   }
 
-  function handleSupportTabChange(tab: SupportTab) {
-    navigate(SUPPORT_TAB_PATHS[tab]);
-  }
-
   const isTrackingRoute = location.pathname.startsWith("/support/officers");
   const isNewsRoute = location.pathname.startsWith("/support/news");
 
   return (
-    <DashboardLayout
-      activeSupportTab={isNewsRoute ? "news" : isTrackingRoute ? "tracking" : "duty"}
-      onSupportTabChange={handleSupportTabChange}
-      role="support"
-    >
+    <DashboardLayout role="support">
       {isTrackingRoute ? (
         <SupportOfficerTracking />
       ) : isNewsRoute ? (

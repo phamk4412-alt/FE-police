@@ -1,26 +1,26 @@
 .police-position-popup .mapboxgl-popup-content {
   padding: 0;
-  border: 1px solid #304455;
+  border: 1px solid light-dark(#d1dce5, #304455);
   border-radius: 12px;
-  color: #edf4fb;
-  background: #111c28;
+  color: light-dark(#0f172a, #edf4fb);
+  background: light-dark(#f3f6f9, #111c28);
   box-shadow: 0 8px 26px rgb(5 12 22 / 32%);
 }
 
 .police-position-popup.mapboxgl-popup-anchor-top .mapboxgl-popup-tip,
 .police-position-popup.mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip,
 .police-position-popup.mapboxgl-popup-anchor-top-right .mapboxgl-popup-tip {
-  border-bottom-color: #111c28;
+  border-bottom-color: light-dark(#d1dbe6, #111c28);
 }
 
 .police-position-popup.mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip,
 .police-position-popup.mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip,
 .police-position-popup.mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip {
-  border-top-color: #111c28;
+  border-top-color: light-dark(#d1dbe6, #111c28);
 }
 
-.police-position-popup.mapboxgl-popup-anchor-left .mapboxgl-popup-tip { border-right-color: #111c28; }
-.police-position-popup.mapboxgl-popup-anchor-right .mapboxgl-popup-tip { border-left-color: #111c28; }
+.police-position-popup.mapboxgl-popup-anchor-left .mapboxgl-popup-tip { border-right-color: light-dark(#d1dbe6, #111c28); }
+.police-position-popup.mapboxgl-popup-anchor-right .mapboxgl-popup-tip { border-left-color: light-dark(#d1dbe6, #111c28); }
 
 .police-position-card {
   display: grid;
@@ -32,8 +32,8 @@
 }
 
 .police-position-card > small {
-  color: #adc1d2;
-  font-size: 11px;
+  color: light-dark(#1e293b, #adc1d2);
+  font-size: 12px;
   letter-spacing: .055em;
   text-transform: uppercase;
 }
@@ -42,8 +42,8 @@
 
 .police-position-coordinates {
   margin-top: 4px;
-  color: #adc1d2;
-  font-size: 11px;
+  color: light-dark(#1e293b, #adc1d2);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -54,7 +54,7 @@
   width: fit-content;
   padding: 4px 8px;
   border-radius: 999px;
-  color: #becbd7;
+  color: light-dark(#1e293b, #becbd7);
   background: rgb(163 183 201 / 12%);
   font-size: .76rem;
   font-weight: 700;
@@ -70,5 +70,5 @@
   background: currentColor;
 }
 
-.police-shift-indicator.is-on-duty { color: #7ce4b8; background: rgb(68 202 145 / 13%); }
-.police-shift-indicator.is-break { color: #ffd08a; background: rgb(232 164 66 / 14%); }
+.police-shift-indicator.is-on-duty { color: light-dark(#176e49, #7ce4b8); background: rgb(68 202 145 / 13%); }
+.police-shift-indicator.is-break { color: light-dark(#8d5707, #ffd08a); background: rgb(232 164 66 / 14%); }

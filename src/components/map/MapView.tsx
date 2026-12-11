@@ -10,6 +10,7 @@ import { getAuthToken } from "../../auth/authToken";
 import { API_URL, apiFetch } from "../../services/api";
 import type { Incident } from "../../types/incident";
 import { getPoliceShiftLabel, type PoliceShiftStatus } from "../../types/policeShift";
+import { useTheme, type Theme } from "../../utils/theme";
 import "./policePositionPopup.css";
 import {
   getIncidentCategory,
@@ -114,15 +115,50 @@ const DIRECTIONS_LINE_LAYER_ID = "active-directions-route-line";
 const DIRECTIONS_POINT_LAYER_ID = "active-directions-route-points";
 const BUILDING_LAYER_ID = "3d-buildings";
 const MAPBOX_TERRAIN_SOURCE_ID = "mapbox-dem";
-const MAPBOX_LIGHT_PALETTE = {
-  boundaryFill: "#ff4655",
-  boundaryLine: "#e11d48",
-  buildingHigh: "#d7dee8",
-  buildingLow: "#e7edf4",
-  park: "#dbead7",
-  road: "#cbd5e1",
-  roadMinor: "#e2e8f0",
-  water: "#dbeafe",
+const MAP_PALETTES: Record<Theme, MapPalette> = {
+  dark: {
+    background: "#151514",
+    boundaryFill: "#8fadff",
+    boundaryLine: "#8fadff",
+    buildingHigh: "#3a3a37",
+    buildingLow: "#262624",
+    fog: { color: "#1f1f1d", "high-color": "#151514", "space-color": "#0f0f0e" },
+    park: "#1c2a20",
+    road: "#3d3d3a",
+    roadMinor: "#2a2a28",
+    route: "#8fadff",
+    style: "mapbox://styles/mapbox/dark-v11",
+    water: "#16233a",
+  },
+  light: {
+    background: "#f8fafc",
+    boundaryFill: "#2563eb",
+    boundaryLine: "#1d4ed8",
+    buildingHigh: "#d7dee8",
+    buildingLow: "#e7edf4",
+    fog: { color: "#f8fbff", "high-color": "#ffffff", "space-color": "#eef6ff" },
+    park: "#dbead7",
+    road: "#cbd5e1",
+    roadMinor: "#e2e8f0",
+    route: "#2563eb",
+    style: "mapbox://styles/mapbox/light-v11",
+    water: "#dbeafe",
+  },
+};
+
+type MapPalette = {
+  background: string;
+  boundaryFill: string;
+  boundaryLine: string;
+  buildingHigh: string;
+  buildingLow: string;
+  fog: { color: string; "high-color": string; "space-color": string };
+  park: string;
+  road: string;
+  roadMinor: string;
+  route: string;
+  style: string;
+  water: string;
 };
 
 function getCameraForPerspective(perspective: PerspectiveMode) {
@@ -529,7 +565,7 @@ function createIncidentPopup(
   return popupContent;
 }
 
-function addBoundaryLayer(map: mapboxgl.Map, boundary: BoundaryGeoJson) {
+function addBoundaryLayer(map: mapboxgl.Map, boundary: BoundaryGeoJson, theme: Theme) {
   if (!boundary.features.length || map.getSource("hcm-boundary")) {
     return;
   }
@@ -537,20 +573,20 @@ function addBoundaryLayer(map: mapboxgl.Map, boundary: BoundaryGeoJson) {
   map.addSource("hcm-boundary", { data: boundary, type: "geojson" });
   map.addLayer({
     id: "hcm-boundary-fill",
-    paint: { "fill-color": MAPBOX_LIGHT_PALETTE.boundaryFill, "fill-opacity": 0.06 },
+    paint: { "fill-color": MAP_PALETTES[theme].boundaryFill, "fill-opacity": 0.06 },
     source: "hcm-boundary",
     type: "fill",
   });
   map.addLayer({
     id: "hcm-boundary-line",
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": MAPBOX_LIGHT_PALETTE.boundaryLine, "line-opacity": 0.95, "line-width": 3.2 },
+    paint: { "line-color": MAP_PALETTES[theme].boundaryLine, "line-opacity": 0.95, "line-width": 3.2 },
     source: "hcm-boundary",
     type: "line",
   });
 }
 
-function add3DBuildings(map: mapboxgl.Map) {
+function add3DBuildings(map: mapboxgl.Map, theme: Theme) {
   if (map.getLayer(BUILDING_LAYER_ID)) {
     return;
   }
@@ -566,9 +602,9 @@ function add3DBuildings(map: mapboxgl.Map) {
         ["linear"],
         ["coalesce", ["get", "height"], 0],
         0,
-        MAPBOX_LIGHT_PALETTE.buildingLow,
+        MAP_PALETTES[theme].buildingLow,
         250,
-        MAPBOX_LIGHT_PALETTE.buildingHigh,
+        MAP_PALETTES[theme].buildingHigh,
       ],
       "fill-extrusion-height": ["coalesce", ["get", "height"], 0],
       "fill-extrusion-opacity": 0.9,
@@ -592,17 +628,16 @@ function ensureTerrainSource(map: mapboxgl.Map) {
   });
 }
 
-function applyMapLighting(map: mapboxgl.Map) {
+function applyMapLighting(map: mapboxgl.Map, theme: Theme) {
   map.setFog({
-    color: "#f8fbff",
-    "high-color": "#ffffff",
+    ...MAP_PALETTES[theme].fog,
     "horizon-blend": 0.02,
-    "space-color": "#eef6ff",
     "star-intensity": 0,
   });
 }
 
-function applyBaseMapPalette(map: mapboxgl.Map) {
+function applyBaseMapPalette(map: mapboxgl.Map, theme: Theme) {
+  const palette = MAP_PALETTES[theme];
   const style = map.getStyle();
   const layers = style.layers || [];
 
@@ -611,25 +646,25 @@ function applyBaseMapPalette(map: mapboxgl.Map) {
     const sourceLayer = "source-layer" in layer ? layer["source-layer"] : undefined;
 
     if (layer.type === "background") {
-      map.setPaintProperty(layerId, "background-color", "#f8fafc");
+      map.setPaintProperty(layerId, "background-color", palette.background);
     }
 
     if (sourceLayer === "water" && layer.type === "fill") {
-      map.setPaintProperty(layerId, "fill-color", MAPBOX_LIGHT_PALETTE.water);
+      map.setPaintProperty(layerId, "fill-color", palette.water);
     }
 
     if (sourceLayer === "landuse" && layer.type === "fill" && /park|green|wood|grass/i.test(layerId)) {
-      map.setPaintProperty(layerId, "fill-color", MAPBOX_LIGHT_PALETTE.park);
+      map.setPaintProperty(layerId, "fill-color", palette.park);
     }
 
     if (sourceLayer === "road" && layer.type === "line") {
       const isMajorRoad = /motorway|trunk|primary|secondary|major/i.test(layerId);
-      map.setPaintProperty(layerId, "line-color", isMajorRoad ? MAPBOX_LIGHT_PALETTE.road : MAPBOX_LIGHT_PALETTE.roadMinor);
+      map.setPaintProperty(layerId, "line-color", isMajorRoad ? palette.road : palette.roadMinor);
     }
   });
 }
 
-function applyPerspectiveMode(map: mapboxgl.Map, perspective: PerspectiveMode) {
+function applyPerspectiveMode(map: mapboxgl.Map, perspective: PerspectiveMode, theme: Theme, animate = true) {
   const is2D = perspective === "2d";
 
   if (is2D) {
@@ -639,6 +674,7 @@ function applyPerspectiveMode(map: mapboxgl.Map, perspective: PerspectiveMode) {
     setLayerVisibility(map, BUILDING_LAYER_ID, false);
     map.setTerrain(null);
     map.setFog(null);
+    if (!animate) return;
     map.easeTo({
       bearing: 0,
       duration: 600,
@@ -651,7 +687,8 @@ function applyPerspectiveMode(map: mapboxgl.Map, perspective: PerspectiveMode) {
     map.setMaxPitch(85);
     setLayerVisibility(map, BUILDING_LAYER_ID, true);
     map.setTerrain({ exaggeration: 1.15, source: MAPBOX_TERRAIN_SOURCE_ID });
-    applyMapLighting(map);
+    applyMapLighting(map, theme);
+    if (!animate) return;
     map.easeTo({
       bearing: DEFAULT_3D_BEARING,
       duration: 700,
@@ -843,7 +880,7 @@ function buildDirectionsGeoJson(route: DirectionsRoute): RouteFeatureCollection 
   };
 }
 
-function ensureDirectionsLayers(map: mapboxgl.Map, route: DirectionsRoute) {
+function ensureDirectionsLayers(map: mapboxgl.Map, route: DirectionsRoute, theme: Theme) {
   if (!map.getSource(DIRECTIONS_SOURCE_ID)) {
     map.addSource(DIRECTIONS_SOURCE_ID, { data: buildDirectionsGeoJson(route), type: "geojson" });
   }
@@ -856,7 +893,7 @@ function ensureDirectionsLayers(map: mapboxgl.Map, route: DirectionsRoute) {
       filter: ["==", ["get", "kind"], "route"],
       id: DIRECTIONS_LINE_LAYER_ID,
       layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": "#2563eb", "line-opacity": 0.95, "line-width": 6 },
+      paint: { "line-color": MAP_PALETTES[theme].route, "line-opacity": 0.95, "line-width": 6 },
       source: DIRECTIONS_SOURCE_ID,
       type: "line",
     });
@@ -996,6 +1033,10 @@ function MapView({
   const [routeMessage, setRouteMessage] = useState("");
   const [showPoliceFacilitiesLayer, setShowPoliceFacilitiesLayer] = useState(true);
   const [showPoliceReportsLayer, setShowPoliceReportsLayer] = useState(true);
+  const { theme } = useTheme();
+  const boundaryRef = useRef<BoundaryGeoJson | null>(null);
+  const appliedThemeRef = useRef<Theme>(theme);
+  const miniMapThemeRef = useRef<Theme>(theme);
 
   const isSupportMap = role === "support";
   const isPoliceMap = role === "police";
@@ -1061,6 +1102,12 @@ function MapView({
       ),
     [crimeIncidents, crimePeriod, crimeType],
   );
+
+  // Latest view state, read when Mapbox reloads its style (theme switch) and every custom layer must be rebuilt.
+  const styleStateRef = useRef({ activeRoute, canUseDirections, crimeView, filteredIncidents, mode, perspective, theme });
+  useEffect(() => {
+    styleStateRef.current = { activeRoute, canUseDirections, crimeView, filteredIncidents, mode, perspective, theme };
+  });
 
   const startDirections = useCallback(async (target: DirectionsTarget) => {
     if (!canUseDirections) {
@@ -1232,34 +1279,55 @@ function MapView({
       dragRotate: false,
       pitch: 0,
       pitchWithRotate: false,
-      style: "mapbox://styles/mapbox/light-v11",
+      style: MAP_PALETTES[theme].style,
       touchZoomRotate: true,
       zoom,
     });
 
     mapRef.current = map;
+    appliedThemeRef.current = theme;
     map.addControl(new mapboxgl.NavigationControl({ showCompass: true }), "top-right");
 
     let isMounted = true;
 
-    map.on("load", () => {
-      applyBaseMapPalette(map);
-      applyMapLighting(map);
-      ensureTerrainSource(map);
-      add3DBuildings(map);
-      applyPerspectiveMode(map, perspective);
+    let isFirstStyleLoad = true;
 
-      fetchHoChiMinhBoundary()
-        .then((boundary) => {
-          if (isMounted) {
-            addBoundaryLayer(map, boundary);
-          }
-        })
-        .catch(() => undefined);
+    // Fires on the first load and again after every setStyle (light/dark switch), which drops custom layers.
+    map.on("style.load", () => {
+      const state = styleStateRef.current;
+      applyBaseMapPalette(map, state.theme);
+      applyMapLighting(map, state.theme);
+      ensureTerrainSource(map);
+      add3DBuildings(map, state.theme);
+      applyPerspectiveMode(map, state.perspective, state.theme, isFirstStyleLoad);
+
+      if (boundaryRef.current) {
+        addBoundaryLayer(map, boundaryRef.current, state.theme);
+      } else if (isFirstStyleLoad) {
+        fetchHoChiMinhBoundary()
+          .then((boundary) => {
+            boundaryRef.current = boundary;
+            if (isMounted) {
+              try {
+                addBoundaryLayer(map, boundary, styleStateRef.current.theme);
+              } catch {
+                // A style reload is in progress; its style.load handler adds the cached boundary.
+              }
+            }
+          })
+          .catch(() => undefined);
+      }
 
       if (!isSupportMap) {
-        addCrimeLayers(map, buildCrimeGeoJson(filteredIncidents));
+        addCrimeLayers(map, buildCrimeGeoJson(state.filteredIncidents));
+        updateCrimeView(map, state.mode, state.crimeView, isSupportMap);
       }
+
+      if (!isFirstStyleLoad && state.canUseDirections && state.activeRoute) {
+        ensureDirectionsLayers(map, state.activeRoute, state.theme);
+      }
+
+      isFirstStyleLoad = false;
     });
 
     if (!isSupportMap) {
@@ -1305,15 +1373,29 @@ function MapView({
   useEffect(() => {
     const map = mapRef.current;
 
+    if (!map || appliedThemeRef.current === theme) {
+      return;
+    }
+
+    appliedThemeRef.current = theme;
+    // diff: false forces a full reload so style.load fires and the handler above rebuilds custom layers.
+    // Cast: the typings mark the font options required, but Mapbox fills them from the map when omitted.
+    map.setStyle(MAP_PALETTES[theme].style, { diff: false } as Parameters<mapboxgl.Map["setStyle"]>[1]);
+  }, [theme]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+
     if (!map) {
       return;
     }
 
     const applyUpdates = () => {
-      applyBaseMapPalette(map);
-      applyMapLighting(map);
-      add3DBuildings(map);
-      applyPerspectiveMode(map, perspective);
+      const currentTheme = styleStateRef.current.theme;
+      applyBaseMapPalette(map, currentTheme);
+      applyMapLighting(map, currentTheme);
+      add3DBuildings(map, currentTheme);
+      applyPerspectiveMode(map, perspective, currentTheme);
     };
 
     if (map.isStyleLoaded()) {
@@ -1673,7 +1755,7 @@ function MapView({
       return;
     }
 
-    add3DBuildings(map);
+    add3DBuildings(map, styleStateRef.current.theme);
     addCrimeLayers(map, buildCrimeGeoJson(filteredIncidents));
     const source = map.getSource(CRIME_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
     source?.setData(buildCrimeGeoJson(filteredIncidents));
@@ -1703,7 +1785,7 @@ function MapView({
     }
 
     const drawRoute = () => {
-      ensureDirectionsLayers(map, activeRoute);
+      ensureDirectionsLayers(map, activeRoute, styleStateRef.current.theme);
       fitRouteBounds(map, activeRoute);
     };
 
@@ -1752,6 +1834,11 @@ function MapView({
     }
 
     mapboxgl.accessToken = MAPBOX_TOKEN;
+    if (miniMapRef.current && miniMapThemeRef.current !== theme) {
+      miniMapRef.current.remove();
+      miniMapRef.current = null;
+    }
+    miniMapThemeRef.current = theme;
     const miniMap =
       miniMapRef.current ||
       new mapboxgl.Map({
@@ -1761,15 +1848,15 @@ function MapView({
         container: miniMapContainerRef.current,
         interactive: false,
         pitch: 0,
-        style: "mapbox://styles/mapbox/light-v11",
+        style: MAP_PALETTES[theme].style,
         zoom: 15,
       });
 
     miniMapRef.current = miniMap;
 
     const updateMiniMap = () => {
-      applyBaseMapPalette(miniMap);
-      ensureDirectionsLayers(miniMap, activeRoute);
+      applyBaseMapPalette(miniMap, theme);
+      ensureDirectionsLayers(miniMap, activeRoute, theme);
       miniMap.easeTo({
         bearing: routeHeading,
         center: currentLocation || activeRoute.origin,
@@ -1788,7 +1875,7 @@ function MapView({
     return () => {
       miniMap.off("load", updateMiniMap);
     };
-  }, [activeRoute, canUseDirections, currentLocation, routeHeading]);
+  }, [activeRoute, canUseDirections, currentLocation, routeHeading, theme]);
 
   useEffect(() => {
     const map = mapRef.current;

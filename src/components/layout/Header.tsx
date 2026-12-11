@@ -1,40 +1,17 @@
 import { useAuth } from "../../auth/AuthContext";
 import AdminIcon from "../admin/AdminIcons";
+import ThemeToggle from "../common/ThemeToggle";
 import type { UserRole } from "../../types/user";
-import { APP_NAME, ROLE_LABELS, type SupportTab } from "../../utils/constants";
+import { APP_NAME, ROLE_LABELS } from "../../utils/constants";
 
 interface HeaderProps {
-  activeUserTab?: "home" | "map" | "news";
-  activeSupportTab?: SupportTab;
   isMobileNavOpen?: boolean;
   onMenuClick?: () => void;
-  onSupportTabChange?: (tab: SupportTab) => void;
-  onUserTabChange?: (tab: "home" | "map" | "news") => void;
   role: UserRole;
 }
 
-const userTabs = [
-  { id: "home", label: "Trang chủ", icon: "chart" },
-  { id: "map", label: "Bản đồ", icon: "map" },
-  { id: "news", label: "Tin tức", icon: "file" },
-] as const;
-
-const supportTabs = [
-  { id: "duty", label: "Thường trực", icon: "activity" },
-  { id: "tracking", label: "Theo dõi Công an", icon: "users" },
-  { id: "review", label: "Duyệt vụ việc", icon: "review" },
-  { id: "news", label: "Tin tức", icon: "file" },
-] as const;
-
-function Header({
-  activeSupportTab,
-  activeUserTab,
-  isMobileNavOpen = false,
-  onMenuClick,
-  onSupportTabChange,
-  onUserTabChange,
-  role,
-}: HeaderProps) {
+// Page navigation lives only in the sidebar (desktop) and the bottom tab bar (mobile).
+function Header({ isMobileNavOpen = false, onMenuClick, role }: HeaderProps) {
   const { user } = useAuth();
   const displayName = user?.name || ROLE_LABELS[role];
 
@@ -56,39 +33,8 @@ function Header({
         </div>
       </div>
 
-      {role === "user" && activeUserTab && onUserTabChange ? (
-        <nav className="header-tabs" aria-label="Chuyển trang người dân">
-          {userTabs.map((tab) => (
-            <button
-              className={activeUserTab === tab.id ? "is-active" : ""}
-              key={tab.id}
-              type="button"
-              onClick={() => onUserTabChange(tab.id)}
-            >
-              <AdminIcon name={tab.icon} />
-              {tab.label}
-            </button>
-          ))}
-        </nav>
-      ) : null}
-      {role === "support" && activeSupportTab && onSupportTabChange ? (
-        <nav className="header-tabs" aria-label="Chuyển trang hỗ trợ">
-          {supportTabs.map((tab) => (
-            <button
-              className={activeSupportTab === tab.id ? "is-active" : ""}
-              key={tab.id}
-              type="button"
-              onClick={() => onSupportTabChange(tab.id)}
-              aria-current={activeSupportTab === tab.id ? "page" : undefined}
-            >
-              <AdminIcon name={tab.icon} />
-              {tab.label}
-            </button>
-          ))}
-        </nav>
-      ) : null}
-
       <div className="dashboard-header-actions">
+        <ThemeToggle />
         <span className="header-live-indicator" title="Hệ thống đang hoạt động">
           <span aria-hidden="true" />
           Trực tuyến

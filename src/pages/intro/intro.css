@@ -1,0 +1,426 @@
+/*
+ * Public intro page — Trust & Authority.
+ * 12-column grid, navy ink, one trust-blue accent, calm rounded cards.
+ */
+
+.intro-page {
+  --margin: clamp(20px, 5.5vw, 80px);
+  --gutter: clamp(12px, 1.7vw, 24px);
+
+  min-height: 100vh;
+  color: var(--ink);
+  background: var(--bg);
+  font-family: var(--font-sans, "Be Vietnam Pro", system-ui, sans-serif);
+}
+
+:where(.intro-page) :where(h1, h2, h3, p, ul, figure) { margin: 0; }
+:where(.intro-page) :where(ul) { padding: 0; list-style: none; }
+
+.intro-page :is(h1, h2, h3) { color: inherit; font-weight: 700; }
+.intro-page :is(a, button):focus-visible { outline: 3px solid rgb(var(--primary-rgb) / 0.55); outline-offset: 3px; }
+.intro-page main:focus { outline: none; }
+.intro-page section[id] { scroll-margin-top: 72px; }
+
+/* The grid: 12 columns between page margins */
+.intro-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  padding-inline: var(--margin);
+}
+
+.intro-skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 20;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  color: #ffffff;
+  background: var(--primary-solid);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.intro-skip-link:focus-visible { transform: none; }
+
+/* ---------- Navigation ---------- */
+
+.intro-nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-glass);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+}
+
+.intro-nav-inner {
+  align-items: center;
+  min-height: 68px;
+}
+
+.intro-brand { grid-column: 1 / span 4; display: grid; min-width: 0; padding-block: 12px; line-height: 1.25; }
+.intro-brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.intro-brand strong { font-size: 1rem; }
+.intro-brand span { color: var(--muted); font-size: .8125rem; }
+
+.intro-nav-links { grid-column: 5 / span 5; display: flex; gap: 28px; }
+.intro-nav-links a,
+.intro-nav-signin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: .9375rem;
+  font-weight: 500;
+}
+.intro-nav-links a { color: var(--muted); }
+.intro-nav-links a:hover { color: var(--ink); }
+
+.intro-nav-end { grid-column: 10 / -1; justify-self: end; display: flex; align-items: center; gap: 12px; }
+.intro-nav-signin {
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  color: #ffffff;
+  background: var(--primary-solid);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 160ms ease;
+}
+.intro-nav-signin:hover { background: var(--primary-dark); }
+
+/* ---------- Buttons ---------- */
+
+.intro-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+
+.intro-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-width: 220px;
+  min-height: 52px;
+  padding: 0 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 1rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out);
+}
+.intro-button:hover { border-color: rgb(var(--primary-rgb) / 0.5); background: var(--primary-soft); transform: translateY(-1px); }
+
+.intro-button-primary { border-color: transparent; color: #ffffff; background: var(--primary-solid); box-shadow: 0 10px 24px -12px rgb(var(--primary-solid-rgb) / 0.8); }
+.intro-button-primary:hover { border-color: transparent; background: var(--primary-dark); }
+
+.intro-button-light { border-color: #ffffff; color: #1d4ed8; background: #ffffff; }
+.intro-button-light:hover { border-color: #ffffff; color: #0f172a; background: #eff6ff; }
+.intro-button-outline-light { border-color: rgba(255, 255, 255, 0.7); color: #ffffff; background: transparent; box-shadow: none; }
+.intro-button-outline-light:hover { border-color: #ffffff; color: #ffffff; background: rgba(255, 255, 255, 0.12); }
+
+/* ---------- Hero ---------- */
+
+.intro-hero {
+  align-items: end;
+  padding-block: clamp(48px, 7vw, 96px);
+}
+
+.intro-hero h1 {
+  grid-column: 1 / span 8;
+  font-size: clamp(2.75rem, 6.6vw, 5.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.intro-hero-side { grid-column: 9 / -1; display: grid; gap: 28px; padding-bottom: 8px; }
+.intro-hero-side p { color: var(--text); font-size: clamp(1.0625rem, 1.4vw, 1.25rem); line-height: 1.6; }
+
+/* ---------- Features band: the night skyline behind the feature cards ----------
+   The band stays dark in both themes (like the closing CTA), so its text colours are fixed
+   light values rather than theme tokens. A navy scrim keeps every line above 7:1. */
+
+.intro-features {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: clamp(8px, 2vw, 24px) var(--margin) clamp(72px, 10vw, 128px);
+  padding-block: clamp(56px, 8vw, 112px);
+  border-radius: var(--radius-lg);
+  color: #f8fafc;
+  background: #0a1421;
+  box-shadow: var(--shadow);
+}
+
+.intro-features-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 55%;
+  filter: saturate(115%) brightness(1.15);
+}
+
+.intro-features::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(4, 9, 16, 0.78) 0%, rgba(4, 9, 16, 0.45) 45%, rgba(4, 9, 16, 0.2) 100%),
+    linear-gradient(180deg, rgba(4, 9, 16, 0.05) 0%, rgba(4, 9, 16, 0.5) 100%);
+  content: "";
+}
+
+.intro-features-inner { padding-inline: clamp(24px, 4vw, 56px); align-items: stretch; }
+
+.intro-features-heading {
+  grid-column: 1 / span 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.intro-features h2 {
+  color: #ffffff;
+  font-size: clamp(2.25rem, 4vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.5);
+}
+
+.intro-features-credit { max-width: 26ch; color: #cbd5e1; font-size: .875rem; line-height: 1.5; }
+
+.intro-hotlines h2 {
+  grid-column: 1 / span 4;
+  padding-top: 8px;
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.intro-features ul { grid-column: 5 / -1; display: grid; gap: 14px; }
+
+/* Feature cards: the title sits alone in the card; on hover or keyboard focus it slides up
+   and the detail line rises in beneath it. Touch screens and reduced motion show both. */
+.intro-feature {
+  --reveal-time: 500ms;
+
+  display: grid;
+  align-content: center;
+  min-height: 148px;
+  padding: 24px 28px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-lg);
+  background: rgba(6, 13, 22, 0.78);
+  box-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  transition:
+    border-color var(--reveal-time) var(--ease-out),
+    background-color var(--reveal-time) var(--ease-out);
+}
+
+.intro-feature:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+
+.intro-features h3 {
+  color: #93c5fd;
+  font-size: clamp(1.375rem, 2vw, 1.625rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+/* The detail row grows from 0fr to 1fr, which lifts the centred title as it opens. */
+.intro-feature-detail {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.intro-feature-detail > p {
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 10px;
+  color: #e2e8f0;
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .intro-feature-detail {
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--reveal-time) var(--ease-out);
+  }
+
+  .intro-feature-detail > p {
+    padding-top: 0;
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      padding-top var(--reveal-time) var(--ease-out),
+      opacity var(--reveal-time) var(--ease-out),
+      transform var(--reveal-time) var(--ease-out);
+  }
+
+  .intro-feature:is(:hover, :focus-visible) {
+    border-color: rgba(147, 197, 253, 0.6);
+    background-color: rgba(6, 13, 22, 0.88);
+  }
+
+  .intro-feature:is(:hover, :focus-visible) .intro-feature-detail { grid-template-rows: 1fr; }
+  .intro-feature:is(:hover, :focus-visible) .intro-feature-detail > p { padding-top: 10px; opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-feature,
+  .intro-feature-detail,
+  .intro-feature-detail > p { transition-duration: 1ms; }
+}
+
+/* ---------- Hotlines: numerals as image ---------- */
+
+.intro-hotlines { padding-bottom: clamp(72px, 10vw, 128px); }
+.intro-hotlines ul { grid-column: 5 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+/* Each card carries its service's own colours, the same in light and dark themes, with a
+   two-colour stripe along the bottom edge like the reflective tape on a uniform.
+   113 Công an: lime-moss green, flag red and gold. 114 Cứu hỏa: fire red, lime reflective, white.
+   115 Cấp cứu: white or medical blue (by theme), medical red, teal. Every pairing clears 3:1 for the
+   large numeral and 4.5:1 for the label. */
+.intro-hotlines a {
+  display: grid;
+  gap: 6px;
+  padding: 22px 24px 30px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background-clip: padding-box;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 160ms ease, transform 160ms var(--ease-out);
+  position: relative;
+  overflow: hidden;
+}
+
+.intro-hotlines a::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 10px;
+  background: linear-gradient(180deg, var(--stripe-a, transparent) 0 50%, var(--stripe-b, transparent) 50% 100%);
+  content: "";
+}
+
+.intro-hotlines a:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+.intro-hotlines a:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+
+.intro-hotlines strong {
+  font-size: clamp(3rem, 6vw, 5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.intro-hotlines span { font-size: 1.0625rem; font-weight: 600; }
+
+.intro-hotlines .intro-hotline-police {
+  --stripe-a: #ffd700;
+  --stripe-b: #da251d;
+
+  color: #ffffff;
+  background: linear-gradient(150deg, #557a46 0%, #2f4538 100%);
+}
+.intro-hotlines .intro-hotline-police strong { color: #ffd700; }
+
+.intro-hotlines .intro-hotline-fire {
+  --stripe-a: #dfff00;
+  --stripe-b: #ffffff;
+
+  color: #ffffff;
+  background: linear-gradient(150deg, #d9232e 0%, #b01b24 100%);
+}
+.intro-hotlines .intro-hotline-fire strong { color: #dfff00; }
+
+/* 115 flips with the theme: a medical-blue card on the light page, a white card on the dark one.
+   Medical red on that blue is only ~1.7:1, so in light mode the numeral turns white and the red
+   moves into the stripe. */
+.intro-hotlines .intro-hotline-medical {
+  --stripe-a: light-dark(#e60012, #0055a5);
+  --stripe-b: light-dark(#ffffff, #008080);
+
+  border-color: light-dark(transparent, rgba(0, 85, 165, 0.22));
+  color: light-dark(#ffffff, #0055a5);
+  background: light-dark(#0055a5, #ffffff);
+}
+.intro-hotlines .intro-hotline-medical strong { color: light-dark(#ffffff, #e60012); }
+
+/* ---------- Closing band ---------- */
+
+.intro-cta {
+  margin-inline: var(--margin);
+  padding-block: clamp(56px, 7vw, 96px);
+  border-radius: var(--radius-lg);
+  color: #ffffff;
+  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 60%, #2563eb 100%);
+  box-shadow: var(--shadow);
+}
+.intro-cta .intro-grid { padding-inline: clamp(24px, 4vw, 56px); }
+.intro-cta .intro-grid { align-items: end; }
+.intro-cta h2 {
+  grid-column: 1 / span 8;
+  font-size: clamp(2.25rem, 4.6vw, 4rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.intro-cta .intro-actions { grid-column: 9 / -1; }
+
+/* ---------- Footer ---------- */
+
+.intro-footer { margin-top: 32px; padding-block: 24px; border-top: 1px solid var(--line); font-size: .8125rem; }
+.intro-footer p:first-child { grid-column: 1 / span 6; color: var(--muted); }
+.intro-footer p:last-child { grid-column: 7 / -1; font-weight: 600; }
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 900px) {
+  .intro-nav-links { display: none; }
+  .intro-brand { grid-column: 1 / span 8; }
+  .intro-nav-end { grid-column: 9 / -1; gap: 12px; }
+
+  .intro-hero h1,
+  .intro-hero-side,
+  .intro-features-heading,
+  .intro-features ul,
+  .intro-hotlines h2,
+  .intro-hotlines ul,
+  .intro-cta h2,
+  .intro-cta .intro-actions,
+  .intro-footer p:first-child,
+  .intro-footer p:last-child { grid-column: 1 / -1; }
+
+  .intro-hero-side { padding-top: 28px; }
+  .intro-features ul, .intro-hotlines ul { margin-top: 24px; }
+  .intro-cta .intro-actions { margin-top: 28px; }
+}
+
+@media (max-width: 560px) {
+  .intro-nav-inner { display: flex; justify-content: space-between; gap: 12px; }
+  .intro-brand { flex: 1; }
+  .intro-hotlines ul { grid-template-columns: 1fr; }
+  .intro-hotlines a { grid-template-columns: auto 1fr; align-items: baseline; gap: 16px; }
+  .intro-hotlines strong { font-size: 3rem; }
+  .intro-feature { min-height: 0; padding: 20px; }
+  .intro-features-inner { padding-inline: 16px; }
+  .intro-button { width: 100%; }
+  .intro-actions { align-items: stretch; width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-button,
+  .intro-hotlines a { transition: none; }
+  .intro-button:hover,
+  .intro-hotlines a:hover { transform: none; }
+}
