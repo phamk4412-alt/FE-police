@@ -1,5 +1,5 @@
 import { apiFetch } from "./api";
-import type { Incident } from "../types/incident";
+import type { Incident, IotCallOutcome } from "../types/incident";
 
 interface UpdateIncidentStatusResult {
   Incident?: Incident;
@@ -26,4 +26,14 @@ export async function updateSupportIncidentStatus(id: string, status: string): P
 
   const wrappedResult = result as UpdateIncidentStatusResult;
   return wrappedResult.Incident || wrappedResult.incident || (result as Incident);
+}
+
+export interface IotCallAttemptResult { forwardedToPolice: boolean; missedCalls: number; incident: Incident | null; }
+
+/** Ghi kết quả một lần gọi xác nhận cảnh báo camera IoT. */
+export function addIotCallAttempt(id: string, outcome: IotCallOutcome, note = "") {
+  return apiFetch<IotCallAttemptResult>(`/api/support/incidents/${encodeURIComponent(id)}/call-attempts`, {
+    body: JSON.stringify({ outcome, note }),
+    method: "POST",
+  });
 }

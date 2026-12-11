@@ -74,3 +74,30 @@
 .review-report-map .map-heading { display:none; }
 @media(max-width:760px) { .dashboard-content:has(.duty-workspace) .dashboard-stats-grid { grid-template-columns:minmax(0,1fr); }.dashboard-content:has(.duty-workspace) .dashboard-stat-card { min-height:88px; } }
 .duty-workspace .duty-dispatch:disabled {opacity:.6;cursor:not-allowed;transform:none}
+
+/* Cảnh báo camera IoT */
+.duty-iot-tag { background:light-dark(#fff1e6, #3a2414) !important; color:light-dark(#b45309, #fdba74) !important; }
+.duty-iot { border:1px solid light-dark(#f2c8a5, #5b3a1f); border-radius:12px; background:light-dark(#fffaf5, #1f1710); padding:14px; margin-bottom:16px; display:grid; gap:12px; font-size:12px; }
+.duty-iot header { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.duty-iot header strong { font-size:14px; }
+.duty-iot-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:6px; background:light-dark(#ffedd5, #431f0a); color:light-dark(#9a3412, #fdba74); font-weight:600; }
+.duty-iot-ai h4 { display:flex; align-items:center; gap:6px; margin:0 0 6px; font-size:12px; }
+.duty-iot-ai p { margin:0; white-space:pre-line; line-height:1.7; }
+.duty-iot-ai small, .duty-iot-error { color:light-dark(#b91c1c, #fca5a5); }
+.duty-iot-contact { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px; border-radius:10px; background:light-dark(#fff, #ffffff08); }
+.duty-iot-contact div { display:grid; gap:2px; }
+.duty-iot-contact span { font-size:14px; font-weight:600; letter-spacing:0.02em; }
+.duty-iot-contact .btn { display:inline-flex; align-items:center; gap:6px; text-decoration:none; }
+.duty-iot-progress { margin:0; font-weight:600; }
+.duty-iot-calls { margin:0; padding-left:18px; display:grid; gap:6px; }
+.duty-iot-calls li p { margin:2px 0 0; }
+.duty-iot-calls small { display:block; color:light-dark(#64748b, #94a3b8); }
+.duty-iot-calls .is-danger strong { color:light-dark(#b91c1c, #fca5a5); }
+.duty-iot-calls .is-safe strong { color:light-dark(#15803d, #86efac); }
+.duty-iot-actions { display:grid; gap:10px; }
+.duty-iot-actions > div { display:flex; flex-wrap:wrap; gap:8px; }
+.duty-iot-actions .btn { display:inline-flex; align-items:center; gap:6px; }
+.duty-iot-actions .field { display:grid; gap:4px; }
+.duty-iot-actions input { width:100%; }
+.duty-iot-danger { background:#b91c1c !important; border-color:#b91c1c !important; }
+.duty-iot-actions .field span { font-size:12px; font-weight:600; }
