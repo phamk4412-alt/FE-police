@@ -1,0 +1,30 @@
+/* Shared shell styles for the Support and Police dashboards. */
+
+/* Header height, used by the review drawer to sit below the header. */
+.dashboard-shell.is-support { --support-header-height: 76px; }
+
+.dashboard-shell:is(.is-support, .is-police) .dashboard-main { background: light-dark(#ffffff, #0a0f15); }
+.dashboard-shell.is-support .dashboard-header .eyebrow { color: light-dark(#0b5ada, #3b82f6); }
+
+.is-support :is(.support-icon-label, .support-actions .btn, .support-side-panel .delete-button,
+  .support-news-workspace .btn, .support-modal-close, .support-officer-shift-filters button,
+  .support-map .map-perspective-controls button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.is-support :is(.support-actions .btn, .support-side-panel .delete-button, .support-news-workspace .btn,
+  .support-modal-close, .support-officer-shift-filters button, .support-map .map-perspective-controls button) {
+  justify-content: center;
+}
+
+.is-support :is(.support-icon-label, .support-news-workspace .btn,
+  .support-side-panel .delete-button, .support-officer-row-arrow, .support-officer-drawer-header button,
+  .support-empty-state, .support-modal-close, .support-news-toast button, .support-news-toast strong) > .admin-icon,
+.is-support :is(.support-actions, .support-officer-shift-filters, .support-map .map-perspective-controls) button > .admin-icon {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -.12em;
+}

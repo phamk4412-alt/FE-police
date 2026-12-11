@@ -27,7 +27,7 @@ function AppRoutes() {
           }
         />
         <Route
-          path="/police"
+          path="/police/*"
           element={
             <ProtectedRoute allowedRoles={["police"]}>
               <PoliceDashboard />

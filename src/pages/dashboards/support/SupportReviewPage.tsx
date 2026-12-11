@@ -1,9 +1,7 @@
 import ReviewReportMap from "./ReviewReportMap";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import AdminIcon, { type AdminIconName } from "../../../components/admin/AdminIcons";
 import DashboardLayout from "../../../components/layout/DashboardLayout";
-import { SUPPORT_TAB_PATHS } from "../../../utils/constants";
 import SupportReviewDetail, { type DemoDecision } from "./SupportReviewDetail";
 import { day, demoNow, formatReviewTime, reviewDemoCases, reviewStatuses, waitingTime, type ReviewCase, type ReviewStatus } from "./supportReviewDemo";
 import "./supportReview.css";
@@ -67,7 +65,6 @@ function ReviewTable({ items, status, onOpen, onReset }: {
 }
 
 export default function SupportReviewPage() {
-  const navigate = useNavigate();
   const [cases, setCases] = useState(reviewDemoCases);
   const [status, setStatus] = useState<ReviewStatus>("pending");
   const [scenario, setScenario] = useState("queue");
@@ -108,7 +105,7 @@ export default function SupportReviewPage() {
   }
 
   return (
-    <DashboardLayout role="support" activeSupportTab="review" onSupportTabChange={(tab) => navigate(SUPPORT_TAB_PATHS[tab])}>
+    <DashboardLayout role="support">
       <div className="support-review">
         <div className="review-content">
           <section className="review-heading">

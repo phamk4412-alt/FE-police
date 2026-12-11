@@ -100,29 +100,6 @@ function Sidebar({ drawerRef, isCollapsed, onNavigate, onToggle, role }: Sidebar
           ))}
         </nav>
 
-        <div className="role-sidebar-motif" aria-hidden="true">
-          <svg viewBox="0 0 240 156" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" focusable="false">
-            <g className="role-sidebar-motif-rings">
-              <circle cx="120" cy="78" r="73" />
-              <circle cx="120" cy="78" r="68" strokeDasharray="1 4" />
-              <circle cx="120" cy="78" r="63" />
-              <path d="m117 5 3 4 3-4m-6 146 3-4 3 4M62 35l-4 2 1-5m119 3 4 2-1-5M62 121l-4-2 1 5m119-3 4-2-1 5" />
-            </g>
-            <g className="role-sidebar-motif-bird">
-              <path d="M128 83C111 87 99 71 85 59 70 46 55 30 45 15c25 14 51 17 78 22 15 3 20 9 16 19-5 13-4 21 4 25-5 0-10 1-15 2Z" fill="currentColor" fillOpacity=".15" />
-              <path d="M56 23c23 11 44 13 66 19 10 2 15 6 12 14-6 13-5 22 2 26M57 31l64 16m-54-4 55 11m-45-1 47 8m-37 2 39 5m-28 5 30 3" />
-              <path d="M134 96c-15 32-43 39-64 44 14-9 28-19 39-35m16-4c-12 16-23 25-39 31m17-13 14-3m-8-5 15-3" fill="currentColor" fillOpacity=".09" />
-              <path d="M114 87C96 90 78 87 59 89c-18 2-29 10-44 21 22-7 39-9 57-10-19 5-32 15-47 29 29-9 48-21 70-23 12-2 24 0 37-1 24-1 41-15 49-34 4-11 8-16 15-19l31-13-31 5c-10-4-19 0-24 13-6 15-15 23-28 24-10 1-18 0-30 6Z" fill="currentColor" fillOpacity=".16" />
-              <path d="M185 43c-15-14-23 3-37-2m34 5c-12-8-19 6-34 2m48-1 26-7M22 105c17-10 35-12 53-12m-39 29 44-19m-28 12 2-5 6 1 2-5 6 1 2-5m11-6 28-4m-25 9 26-3m32 1c17-5 27-15 34-32m-22 23-2-4m8-1-3-4m8-2-4-3m8-4-4-3" />
-              <circle cx="189" cy="48" r="3.7" />
-              <circle cx="189" cy="48" r="1.6" fill="currentColor" stroke="none" />
-              <circle cx="128" cy="94" r="12" />
-              <path d="m128 84 2.1 6 5.7-2.8-2.8 5.7 6 2.1-6 2.1 2.8 5.7-5.7-2.8-2.1 6-2.1-6-5.7 2.8 2.8-5.7-6-2.1 6-2.1-2.8-5.7 5.7 2.8Z" fill="currentColor" stroke="none" />
-            </g>
-            <path className="role-sidebar-motif-rings" d="M28 132c10 0 14-6 24-6 11 0 15 7 27 7m73-3c9 0 13-6 22-6 10 0 14 6 23 6m-19 5c6-3 12-2 16 0" />
-          </svg>
-        </div>
-
         <div className="role-sidebar-footer">
           <div className="role-sidebar-status" role="group" tabIndex={isCollapsed ? 0 : undefined}
             aria-label={`TP.HCM · ${sidebarDate} · ${sidebarTime} · Hệ thống hoạt động`}

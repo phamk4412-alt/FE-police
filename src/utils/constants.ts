@@ -18,6 +18,8 @@ export const ROLE_HOME_PATHS: Record<UserRole, string> = {
   support: "/support",
 };
 
+export const POLICE_HISTORY_PATH = "/police/history";
+
 export const ROLES_WITH_MAP: UserRole[] = ["police", "user", "support"];
 export const SUPPORT_TAB_PATHS = {
   duty: "/support",

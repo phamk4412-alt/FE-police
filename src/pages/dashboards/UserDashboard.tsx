@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import Button from "../../components/common/Button";
 import AdminIcon, { type AdminIconName } from "../../components/admin/AdminIcons";
@@ -79,7 +79,6 @@ function photoTimeLabel(photo?: PhotoDetails) {
 
 function UserDashboard() {
   const location = useLocation();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -138,28 +137,7 @@ function UserDashboard() {
   const isNewsRoute = location.pathname.startsWith("/user/news");
   const pathname = location.pathname.replace(/\/+$/, "");
   const tab: UserDashboardTab = isNewsRoute ? "news" : pathname === "/user/map" ? "map" : "home";
-  const activeUserTab = tab;
   const newsArticleId = newsMatch?.[1] ? decodeURIComponent(newsMatch[1]) : undefined;
-  const decorVariant = isNewsRoute
-    ? newsArticleId
-      ? "user-news-detail"
-      : "user-news"
-    : tab === "map"
-      ? "user-map"
-      : "user-home";
-
-  function handleUserTabChange(nextTab: UserDashboardTab) {
-    const tabPaths: Record<UserDashboardTab, string> = {
-      home: "/user",
-      map: "/user/map",
-      news: "/user/news",
-    };
-    const nextPath = tabPaths[nextTab];
-
-    if (pathname !== nextPath) {
-      navigate(nextPath);
-    }
-  }
 
   const initializeLocation = useEffectEvent(() => updateCurrentLocation());
   useEffect(() => {
@@ -520,9 +498,6 @@ function UserDashboard() {
 
   return (
     <DashboardLayout
-      activeUserTab={activeUserTab}
-      decorVariant={decorVariant}
-      onUserTabChange={handleUserTabChange}
       role="user"
     >
       {isNewsRoute ? (

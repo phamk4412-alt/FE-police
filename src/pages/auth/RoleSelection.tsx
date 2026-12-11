@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import AdminIcon, { type AdminIconName } from "../../components/admin/AdminIcons";
-import Button from "../../components/common/Button";
 import PoliceMascot from "../../components/common/PoliceMascot";
 import type { UserRole } from "../../types/user";
-import { APP_LOCATION, APP_MARK_URL, APP_NAME, ROLE_HOME_PATHS, ROLE_LABELS } from "../../utils/constants";
-import "./roleSelection.css";
+import { ROLE_HOME_PATHS, ROLE_LABELS } from "../../utils/constants";
+import ThemeToggle from "../../components/common/ThemeToggle";
+import "./auth.css";
 
 const roleDetails: Record<UserRole, { icon: AdminIconName; description: string }> = {
   admin: { icon: "admin", description: "Quản lý tài khoản, phân quyền và theo dõi hệ thống." },
@@ -45,49 +45,49 @@ function RoleSelection() {
   }
 
   return (
-    <main className="role-selection-page">
-      <div className="login-beacons" aria-hidden="true" />
-      <header className="login-identity">
-        <img src={APP_MARK_URL} alt="" width="54" height="54" />
-        <div><strong>{APP_NAME}</strong><small>{APP_LOCATION}</small></div>
-      </header>
-      <section className="role-selection-intro" aria-labelledby="role-selection-title">
-        <p className="role-selection-kicker"><AdminIcon name="shield" /> Cổng truy cập hệ thống</p>
-        <h1 id="role-selection-title">Lựa chọn <span>vai trò</span></h1>
-        <p>Xin chào <strong>{user.name || user.email}</strong>. Chọn vai trò để truy cập bảng điều khiển.</p>
-      </section>
-      <section className="role-selection-panel" aria-labelledby="role-selection-heading">
-        <header className="role-selection-panel-head">
-          <div>
-            <h2 id="role-selection-heading">Chọn vai trò truy cập</h2>
-            {user.email ? <p className="role-selection-account"><AdminIcon name="mail" /> {user.email}</p> : null}
-          </div>
-          <span className="role-selection-count">{user.roles.length} vai trò</span>
-        </header>
-        <div className="role-selection-grid">
-          {user.roles.map((role) => (
-            <button className="role-selection-card" data-role={role} data-current={selectedRole === role}
-              disabled={pendingRole !== null} aria-busy={pendingRole === role} key={role} type="button" onClick={() => void handleSelect(role)}>
-              <span className="role-selection-card-top">
-                <span className="role-selection-icon"><AdminIcon name={roleDetails[role].icon} /></span>
-                {selectedRole === role ? <span className="role-selection-current"><AdminIcon name="check" /> Vai trò hiện tại</span> : null}
-              </span>
-              <strong>{ROLE_LABELS[role]}</strong>
-              <span className="role-selection-description">{roleDetails[role].description}</span>
-              <span className="role-selection-action">
-                {pendingRole === role ? "Đang chuyển…" : selectedRole === role ? "Tiếp tục" : "Chọn vai trò"}
-                {pendingRole === role ? <span className="login-spinner" aria-hidden="true" /> : <AdminIcon name="chevronRight" />}
-              </span>
-            </button>
-          ))}
+    <main className="auth-page">
+      <header className="auth-top">
+        <Link className="auth-brand" to="/">
+          <strong>Cảnh sát TP.HCM</strong>
+          <span>Trung tâm điều hành thông minh</span>
+        </Link>
+        <div className="auth-top-end">
+          <ThemeToggle />
+          <button className="auth-back" type="button" disabled={pendingRole !== null} onClick={() => void signOut()}>Đăng xuất</button>
         </div>
-        {user.roles.length === 0 ? <p className="role-selection-notice" role="alert">Tài khoản chưa được cấp vai trò. Vui lòng liên hệ quản trị viên.</p> : null}
-        {error ? <p className="role-selection-notice" role="alert"><AdminIcon name="alert" /> {error}</p> : null}
-        <footer className="role-selection-panel-footer">
-          <Button variant="secondary" disabled={pendingRole !== null} onClick={() => void signOut()}><AdminIcon name="logout" /> Đăng xuất</Button>
-        </footer>
-      </section>
-      <div className="login-assistant role-selection-assistant"><PoliceMascot /></div>
+      </header>
+      <div className="auth-grid">
+        <section className="auth-intro" aria-labelledby="role-selection-title">
+          <h1 id="role-selection-title">Chọn vai trò.</h1>
+          <p className="auth-lead">Xin chào <strong>{user.name || user.email}</strong>. Chọn vai trò để vào bảng điều khiển.</p>
+          {user.email ? <p className="auth-meta">{user.email} · {user.roles.length} vai trò</p> : null}
+        </section>
+
+        <section className="auth-panel" aria-labelledby="role-selection-heading">
+          <h2 id="role-selection-heading">Vai trò của bạn</h2>
+          <ul className="auth-roles">
+            {user.roles.map((role) => (
+              <li key={role}>
+                <button className="auth-role" data-current={selectedRole === role}
+                  disabled={pendingRole !== null} aria-busy={pendingRole === role} type="button" onClick={() => void handleSelect(role)}>
+                  <span className="auth-role-name">
+                    <AdminIcon name={roleDetails[role].icon} />
+                    {ROLE_LABELS[role]}
+                    {selectedRole === role ? <small>Vai trò hiện tại</small> : null}
+                  </span>
+                  <span className="auth-role-description">{roleDetails[role].description}</span>
+                  <span className="auth-role-action">
+                    {pendingRole === role ? "Đang chuyển…" : selectedRole === role ? "Tiếp tục" : "Chọn"} <span aria-hidden="true">→</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {user.roles.length === 0 ? <p className="auth-message is-error" role="alert">Tài khoản chưa được cấp vai trò. Vui lòng liên hệ quản trị viên.</p> : null}
+          {error ? <p className="auth-message is-error" role="alert">{error}</p> : null}
+        </section>
+      </div>
+      <PoliceMascot />
     </main>
   );
 }

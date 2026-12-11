@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTheme } from "../utils/theme";
 import { GOOGLE_CLIENT_ID, isNativeApp, signInWithNativeGoogle } from "./nativeGoogle";
 
 const GOOGLE_SCRIPT_SRC = "https://accounts.google.com/gsi/client";
@@ -82,6 +83,7 @@ function WebGoogleSignInButton({ fitContainer = false, onCredential, text = "con
   const containerRef = useRef<HTMLDivElement | null>(null);
   const onCredentialRef = useRef(onCredential);
   const [loadError, setLoadError] = useState("");
+  const { theme } = useTheme();
   const clientId = GOOGLE_CLIENT_ID;
 
   useEffect(() => {
@@ -123,7 +125,7 @@ function WebGoogleSignInButton({ fitContainer = false, onCredential, text = "con
             shape: "rectangular",
             size: "large",
             text,
-            theme: "filled_black",
+            theme: theme === "dark" ? "filled_black" : "outline",
             width,
           });
         };
@@ -143,7 +145,7 @@ function WebGoogleSignInButton({ fitContainer = false, onCredential, text = "con
       isActive = false;
       observer?.disconnect();
     };
-  }, [clientId, fitContainer, text]);
+  }, [clientId, fitContainer, text, theme]);
 
   if (!clientId) {
     return <p className="auth-error">Thiếu cấu hình VITE_GOOGLE_CLIENT_ID.</p>;

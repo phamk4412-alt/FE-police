@@ -3,8 +3,13 @@ import { apiFetch } from "../services/api";
 import type { UserRole } from "../types/user";
 import { AuthContext, type AuthContextValue, type AuthUser } from "./AuthContext";
 import { clearAuthToken, getAuthToken, setAuthToken } from "./authToken";
+import { startDevPreview, stopDevPreview } from "./devPreview";
 import { signOutNativeGoogle } from "./nativeGoogle";
 import { clearSelectedRole, isUserRole, readSelectedRole, saveSelectedRole } from "./roleSelection";
+
+// Dev-only (`npm run dev`): ?preview=<role> signs in a fake user to review the UI.
+// `import.meta.env.DEV` is false in production builds, so this is stripped from the real site.
+const devPreviewUser = import.meta.env.DEV ? startDevPreview() : null;
 
 interface CurrentUserResponse {
   AvatarUrl?: string | null;
@@ -37,11 +42,12 @@ function toAuthUser(response: CurrentUserResponse): AuthUser {
 }
 
 function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
-  const [isLoaded, setIsLoaded] = useState(() => !getAuthToken());
+  const [user, setUser] = useState<AuthUser | null>(devPreviewUser);
+  const [selectedRole, setSelectedRole] = useState<UserRole | null>(devPreviewUser?.role ?? null);
+  const [isLoaded, setIsLoaded] = useState(() => Boolean(devPreviewUser) || !getAuthToken());
 
   useEffect(() => {
+    if (devPreviewUser) return;
     const token = getAuthToken();
     if (!token) {
       clearSelectedRole();
@@ -142,6 +148,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    if (import.meta.env.DEV) stopDevPreview();
     // Start the request with the old token, then clear local state immediately.
     const logoutRequest = apiFetch("/api/auth/logout", { method: "POST" });
     clearAuthToken();

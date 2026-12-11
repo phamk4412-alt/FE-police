@@ -2,7 +2,7 @@
   display: grid;
   gap: 18px;
   min-width: 0;
-  color: var(--text, #e8edf3);
+  color: var(--text, light-dark(#0f172a, #e8edf3));
 }
 
 .support-officer-heading, .support-officer-list-heading {
@@ -13,7 +13,7 @@
   gap: 12px;
 }
 
-.support-officer-heading .eyebrow { margin-bottom: 8px; color: #ff5e77; }
+.support-officer-heading .eyebrow { margin-bottom: 8px; color: light-dark(#0a5fc7, #60a5fa); }
 .support-officer-heading h2 { margin: 0; font-size: clamp(1.65rem, 3vw, 2.75rem); }
 .support-officer-list-heading h3, .support-officer-stat h3 { margin: 0; font-size: 1rem; }
 
@@ -26,10 +26,10 @@
 
 .support-officer-view-badge {
   padding: 7px 11px;
-  border: 1px solid #344256;
+  border: 1px solid light-dark(#d3dae4, #344256);
   border-radius: 999px;
-  color: #c1cdda;
-  background: #131e29;
+  color: light-dark(#1e293b, #c1cdda);
+  background: light-dark(#f3f6f9, #131e29);
 }
 
 .support-officer-stat {
@@ -40,7 +40,7 @@
   padding: clamp(16px, 2.5vw, 26px);
   border: 1px solid #245343;
   border-radius: 16px;
-  background: linear-gradient(115deg, #132821, #101a25 72%);
+  background: linear-gradient(115deg, light-dark(#f3f9f7, #132821), light-dark(#f3f6f9, #101a25) 72%);
 }
 
 .support-officer-stat-icon, .support-officer-avatar {
@@ -49,20 +49,20 @@
   place-items: center;
   width: 42px;
   aspect-ratio: 1;
-  border: 1px solid #386050;
+  border: 1px solid light-dark(#d2e5dd, #386050);
   border-radius: 12px;
-  color: #70e0ad;
-  background: #17392e;
+  color: light-dark(#186d46, #70e0ad);
+  background: light-dark(#edf8f4, #17392e);
 }
 
 .support-officer-stat-icon .admin-icon { width: 24px; height: 24px; }
-.support-officer-stat > strong { font-size: clamp(1.85rem, 4vw, 3rem); line-height: 1; color: #dffbed; }
+.support-officer-stat > strong { font-size: clamp(1.85rem, 4vw, 3rem); line-height: 1; color: light-dark(#0f172a, #dffbed); }
 .support-officer-stat p { margin: 7px 0 0; }
-.support-officer-connection { color: #79e6b5; font-weight: 700; }
+.support-officer-connection { color: light-dark(#157047, #79e6b5); font-weight: 700; }
 .support-officer-connection i { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: currentColor; }
 
 .support-officer-list.panel { min-width: 0; padding: 0; overflow: hidden; }
-.support-officer-list-heading { padding: 15px clamp(12px, 2vw, 22px); border-bottom: 1px solid #283544; }
+.support-officer-list-heading { padding: 15px clamp(12px, 2vw, 22px); border-bottom: 1px solid light-dark(#d2dbe5, #283544); }
 
 .support-officer-list-controls {
   display: flex;
@@ -90,15 +90,15 @@
   min-width: 0;
   width: min(100%, 285px);
   padding-left: 10px;
-  border: 1px solid #324457;
+  border: 1px solid light-dark(#d2dbe5, #324457);
   border-radius: 9px;
-  color: #96a9ba;
-  background: #0d161f;
+  color: light-dark(#475569, #96a9ba);
+  background: light-dark(#ffffff, #0d161f);
 }
 
 .support-officer-search .admin-icon { flex: none; }
 .support-officer-search input { min-width: 0; width: 100%; border: 0; background: transparent; font-size: .82rem; }
-.support-officer-search:focus-within { outline: 2px solid #7babce; outline-offset: 2px; }
+.support-officer-search:focus-within { outline: 3px solid light-dark(#0579fa, #93c5fd); outline-offset: 2px; }
 
 .support-officer-rows { margin: 0; padding: 0; list-style: none; }
 .support-officer-row {
@@ -109,15 +109,15 @@
   padding: 12px clamp(12px, 2vw, 22px);
 }
 
-.support-officer-row + .support-officer-row { border-top: 1px solid #283544; }
+.support-officer-row + .support-officer-row { border-top: 1px solid light-dark(#d2dbe5, #283544); }
 .support-officer-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .support-officer-identity > div { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
-.support-officer-identity small, .support-officer-time { color: #a6b7c6; }
+.support-officer-identity small, .support-officer-time { color: light-dark(#475569, #a6b7c6); }
 .support-officer-statuses { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .support-officer-time .admin-icon { flex: none; }
-.support-officer-empty { margin: 0; padding: 30px 14px; text-align: center; color: #a9baca; }
+.support-officer-empty { margin: 0; padding: 30px 14px; text-align: center; color: light-dark(#1e293b, #a9baca); }
 .support-officer-map { min-width: 0; }
-.support-officer-map-status { margin: 5px 0 0; color: #a9baca; font-size: .85rem; }
+.support-officer-map-status { margin: 5px 0 0; color: light-dark(#1e293b, #a9baca); font-size: .85rem; }
 .support-officer-map .mapbox-container,
 .support-officer-map .map-token-warning { height: clamp(300px, 52vh, 580px); }
 
