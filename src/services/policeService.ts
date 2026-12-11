@@ -34,3 +34,7 @@ export async function createPoliceReport(data: FormData): Promise<Incident> {
     throw error;
   } finally { window.clearTimeout(timeout); }
 }
+
+export function acceptPoliceReport(id: string) {
+  return apiFetch<Incident>(`/api/police/cases/${encodeURIComponent(id)}/accept`, { method: "POST" });
+}
