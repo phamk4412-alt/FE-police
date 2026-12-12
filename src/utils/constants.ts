@@ -21,6 +21,7 @@ export const ROLE_HOME_PATHS: Record<UserRole, string> = {
 export const ROLES_WITH_MAP: UserRole[] = ["police", "user", "support"];
 export const SUPPORT_TAB_PATHS = {
   duty: "/support",
+  iot: "/support/iot",
   tracking: "/support/officers",
   review: "/support/review",
   news: "/support/news",

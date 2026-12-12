@@ -21,6 +21,7 @@ const userTabs = [
 
 const supportTabs = [
   { id: "duty", label: "Thường trực", icon: "activity" },
+  { id: "iot", label: "Giám sát IoT", icon: "camera" },
   { id: "tracking", label: "Theo dõi Công an", icon: "users" },
   { id: "review", label: "Duyệt vụ việc", icon: "review" },
   { id: "news", label: "Tin tức", icon: "file" },
@@ -72,7 +73,7 @@ function Header({
         </nav>
       ) : null}
       {role === "support" && activeSupportTab && onSupportTabChange ? (
-        <nav className="header-tabs" aria-label="Chuyển trang hỗ trợ">
+        <nav className="header-tabs header-support-tabs" aria-label="Chuyển trang hỗ trợ">
           {supportTabs.map((tab) => (
             <button
               className={activeSupportTab === tab.id ? "is-active" : ""}

@@ -29,6 +29,7 @@ export const sidebarGroups: Record<SidebarRole, SidebarGroup[]> = {
       { label: "Bản đồ", to: `${SUPPORT_TAB_PATHS.review}#map`, icon: "map" },
       { label: "Theo dõi Công an", to: SUPPORT_TAB_PATHS.tracking, icon: "users", includeChildren: true },
       { label: "Thường trực", to: SUPPORT_TAB_PATHS.duty, icon: "activity" },
+      { label: "Giám sát IoT", to: SUPPORT_TAB_PATHS.iot, icon: "camera" },
     ] },
     { label: "Nội dung", items: [
       { label: "Duyệt vụ việc", to: SUPPORT_TAB_PATHS.review, icon: "review" },

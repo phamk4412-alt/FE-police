@@ -258,3 +258,8 @@
 @media (prefers-reduced-motion: reduce) {
   .dashboard-shell.has-role-sidebar { transition: none !important; }
 }
+/* Keep the expanded Support navigation usable on narrow screens. */
+@media (max-width: 980px) {
+  .dashboard-header .header-tabs.header-support-tabs { display: flex; flex-wrap: nowrap; min-width: 0; max-width: 100%; overflow-x: auto; border-radius: 14px; justify-content: flex-start; }
+  .dashboard-header .header-tabs.header-support-tabs button { flex: 0 0 auto; white-space: nowrap; }
+}
