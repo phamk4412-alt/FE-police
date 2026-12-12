@@ -1,0 +1,95 @@
+/* Only Citizen and Support headers opt into this navigation layout. */
+.dashboard-main:has(> .header-with-page-nav) { container-name: page-header; container-type: inline-size; }
+.dashboard-main > .dashboard-header.header-with-page-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  min-height: 76px;
+  padding: 12px 26px;
+}
+.header-with-page-nav > .dashboard-header-title { grid-column: 1; grid-row: 1; min-width: 0; }
+.header-with-page-nav > .dashboard-header-actions { grid-column: 3; grid-row: 1; justify-self: end; width: auto; min-width: 0; max-width: 100%; align-items: center; }
+.header-with-page-nav .header-profile-chip { min-width: 0; max-width: 100%; }
+.header-with-page-nav .header-profile-text { min-width: 0; }
+.header-with-page-nav .header-profile-text strong { max-width: 120px; }
+.header-with-page-nav .header-page-nav {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-self: stretch;
+  align-items: stretch;
+  justify-self: center;
+  justify-content: center;
+  gap: 22px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.header-with-page-nav .header-page-nav a {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--muted);
+  background: none;
+  box-shadow: none;
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+}
+.header-with-page-nav .header-page-nav .admin-icon { width: 17px; height: 17px; flex: none; }
+.header-with-page-nav .header-page-nav a::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--primary);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: center;
+}
+.header-with-page-nav .header-page-nav a:hover { color: var(--ink); background: none; }
+.header-with-page-nav .header-page-nav a:hover::after { transform: scaleX(.55); }
+.header-with-page-nav .header-page-nav a[aria-current="page"] { color: var(--ink); font-weight: 700; background: none; }
+.header-with-page-nav .header-page-nav a[aria-current="page"]::after { transform: scaleX(1); }
+.header-with-page-nav .header-page-nav a[aria-current="page"] .admin-icon { color: var(--primary); }
+.header-with-page-nav .header-page-nav a:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+
+/* Break against the actual header width, including when the sidebar is collapsed. */
+@container page-header (max-width: 1320px) {
+  .dashboard-main > .dashboard-header.header-for-support { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; padding-block: 10px; }
+  .header-for-support > .dashboard-header-actions { grid-column: 2; }
+  .header-for-support > .header-page-nav { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+}
+@container page-header (max-width: 1000px) {
+  .dashboard-main > .dashboard-header.header-for-user { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; padding-block: 10px; }
+  .header-for-user > .dashboard-header-actions { grid-column: 2; }
+  .header-for-user > .header-page-nav { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+}
+@container page-header (max-width: 650px) {
+  .dashboard-main > .dashboard-header.header-with-page-nav { padding-inline: 16px; column-gap: 10px; }
+  .header-with-page-nav .header-page-nav { justify-content: safe center; overflow-x: auto; gap: 22px; overscroll-behavior-x: contain; scrollbar-width: thin; }
+  .header-with-page-nav .header-page-nav a { min-height: 44px; font-size: 12px; }
+  .header-with-page-nav .header-profile-text, .header-with-page-nav .header-live-indicator { display: none; }
+  .header-with-page-nav .dashboard-header-title { gap: 10px; }
+  .header-with-page-nav h1 { font-size: 14px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .header-with-page-nav .header-page-nav a { transition: color 180ms ease; }
+  .header-with-page-nav .header-page-nav a::after { transition: transform 220ms ease; }
+  .header-with-page-nav .header-page-nav a[aria-current="page"]::after { animation: header-underline-in 220ms ease both; }
+  @keyframes header-underline-in { from { transform: scaleX(.3); opacity: .3; } to { transform: scaleX(1); opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) { .header-with-page-nav .header-page-nav a, .header-with-page-nav .header-page-nav a::after { animation: none; transition: none; } }

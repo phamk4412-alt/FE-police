@@ -1,7 +1,10 @@
 import { useAuth } from "../../auth/AuthContext";
+import { useEffect, useRef } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import AdminIcon from "../admin/AdminIcons";
 import type { UserRole } from "../../types/user";
-import { APP_NAME, ROLE_LABELS, type SupportTab } from "../../utils/constants";
+import { APP_NAME, ROLE_LABELS, SUPPORT_TAB_PATHS, type SupportTab } from "../../utils/constants";
+import "./headerNavigation.css";
 
 interface HeaderProps {
   activeUserTab?: "home" | "map" | "news";
@@ -14,33 +17,66 @@ interface HeaderProps {
 }
 
 const userTabs = [
-  { id: "home", label: "Trang chủ", icon: "chart" },
-  { id: "map", label: "Bản đồ", icon: "map" },
-  { id: "news", label: "Tin tức", icon: "file" },
+  { id: "home", to: "/user", label: "Trang chủ", icon: "chart" },
+  { id: "map", to: "/user/map", label: "Bản đồ", icon: "map" },
+  { id: "news", to: "/user/news", label: "Tin tức", icon: "file" },
 ] as const;
 
 const supportTabs = [
   { id: "duty", label: "Thường trực", icon: "activity" },
-  { id: "iot", label: "Giám sát IoT", icon: "camera" },
   { id: "tracking", label: "Theo dõi Công an", icon: "users" },
+  { id: "iot", label: "Giám sát IoT", icon: "camera" },
   { id: "review", label: "Duyệt vụ việc", icon: "review" },
   { id: "news", label: "Tin tức", icon: "file" },
 ] as const;
 
 function Header({
-  activeSupportTab,
-  activeUserTab,
   isMobileNavOpen = false,
   onMenuClick,
-  onSupportTabChange,
-  onUserTabChange,
   role,
 }: HeaderProps) {
   const { user } = useAuth();
+  const location = useLocation();
+  const navigationRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const displayName = user?.name || ROLE_LABELS[role];
+  const hasPageNavigation = role === "user" || role === "support";
+
+  // Existing Support drawers and decorative layers share the header's actual height.
+  useEffect(() => {
+    const header = headerRef.current;
+    const main = header?.parentElement;
+    if (role !== "support" || !header || !main) return;
+    const previous = main.style.getPropertyValue("--support-header-height");
+    const syncHeight = () => main.style.setProperty("--support-header-height", `${header.getBoundingClientRect().height}px`);
+    syncHeight();
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      if (previous) main.style.setProperty("--support-header-height", previous);
+      else main.style.removeProperty("--support-header-height");
+    };
+  }, [role]);
+
+  useEffect(() => {
+    const navigation = navigationRef.current;
+    if (!navigation) return;
+    const revealActiveItem = () => {
+      const active = navigation.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!active || navigation.scrollWidth <= navigation.clientWidth) return;
+      const item = active.getBoundingClientRect();
+      const viewport = navigation.getBoundingClientRect();
+      navigation.scrollLeft += item.left - viewport.left - (navigation.clientWidth - item.width) / 2;
+    };
+    revealActiveItem();
+    const observer = new ResizeObserver(revealActiveItem);
+    observer.observe(navigation);
+    return () => observer.disconnect();
+  }, [location.pathname, role]);
 
   return (
-    <header className="dashboard-header">
+    <header ref={headerRef} className={`dashboard-header${hasPageNavigation ? ` header-with-page-nav header-for-${role}` : ""}`}>
       <div className="dashboard-header-title">
         <button
           aria-expanded={isMobileNavOpen}
@@ -57,34 +93,33 @@ function Header({
         </div>
       </div>
 
-      {role === "user" && activeUserTab && onUserTabChange ? (
-        <nav className="header-tabs" aria-label="Chuyển trang người dân">
+      {role === "user" ? (
+        <nav ref={navigationRef} className="header-page-nav" aria-label="Chuyển trang người dân">
           {userTabs.map((tab) => (
-            <button
-              className={activeUserTab === tab.id ? "is-active" : ""}
+            <NavLink
+              className={({ isActive }) => isActive ? "is-active" : undefined}
               key={tab.id}
-              type="button"
-              onClick={() => onUserTabChange(tab.id)}
+              to={tab.to}
+              end={tab.id !== "news"}
             >
               <AdminIcon name={tab.icon} />
               {tab.label}
-            </button>
+            </NavLink>
           ))}
         </nav>
       ) : null}
-      {role === "support" && activeSupportTab && onSupportTabChange ? (
-        <nav className="header-tabs header-support-tabs" aria-label="Chuyển trang hỗ trợ">
+      {role === "support" ? (
+        <nav ref={navigationRef} className="header-page-nav" aria-label="Chuyển trang hỗ trợ">
           {supportTabs.map((tab) => (
-            <button
-              className={activeSupportTab === tab.id ? "is-active" : ""}
+            <NavLink
+              className={({ isActive }) => isActive ? "is-active" : undefined}
               key={tab.id}
-              type="button"
-              onClick={() => onSupportTabChange(tab.id)}
-              aria-current={activeSupportTab === tab.id ? "page" : undefined}
+              to={SUPPORT_TAB_PATHS[tab.id]}
+              end={tab.id === "duty"}
             >
               <AdminIcon name={tab.icon} />
               {tab.label}
-            </button>
+            </NavLink>
           ))}
         </nav>
       ) : null}
