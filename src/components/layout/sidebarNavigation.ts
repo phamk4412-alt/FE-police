@@ -30,6 +30,7 @@ export const sidebarGroups: Record<SidebarRole, SidebarGroup[]> = {
       { label: "Theo dõi Công an", to: SUPPORT_TAB_PATHS.tracking, icon: "users", includeChildren: true },
       { label: "Thường trực", to: SUPPORT_TAB_PATHS.duty, icon: "activity" },
       { label: "Giám sát IoT", to: SUPPORT_TAB_PATHS.iot, icon: "camera" },
+      { label: "Truy bắt nhanh", to: SUPPORT_TAB_PATHS.pursuit, icon: "shield" },
     ] },
     { label: "Nội dung", items: [
       { label: "Duyệt vụ việc", to: SUPPORT_TAB_PATHS.review, icon: "review" },

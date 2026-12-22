@@ -14,6 +14,7 @@ import {
   updateUserStatus,
 } from "../../services/adminUserService";
 import type { AccountSortKey, AdminUserRole, AdminUserStatus, UserAccount } from "../../types/adminUser";
+import { Link } from "react-router-dom";
 
 function formatAdminDate(value: string) {
   const date = new Date(value);
@@ -127,6 +128,7 @@ function AdminDashboard() {
           <span>Quản trị hệ thống</span>
           <h2>Quản lý tài khoản và phân quyền hệ thống</h2>
           <p>Theo dõi trạng thái tài khoản, vai trò truy cập và tăng trưởng người dùng từ một màn hình tập trung.</p>
+          <Link className="admin-pursuit-link" to="/admin/truy-bat" style={{ display: "inline-block", marginTop: 10, padding: "8px 14px", borderRadius: 10, background: "var(--primary)", color: "#fff", fontWeight: 600, textDecoration: "none" }}>Mở Trung tâm truy bắt nhanh →</Link>
         </div>
 
         <AccountStatsCards users={users} />

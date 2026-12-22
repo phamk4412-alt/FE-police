@@ -26,6 +26,7 @@ const supportTabs = [
   { id: "duty", label: "Thường trực", icon: "activity" },
   { id: "tracking", label: "Theo dõi Công an", icon: "users" },
   { id: "iot", label: "Giám sát IoT", icon: "camera" },
+  { id: "pursuit", label: "Truy bắt", icon: "shield" },
   { id: "review", label: "Duyệt vụ việc", icon: "review" },
   { id: "news", label: "Tin tức", icon: "file" },
 ] as const;

@@ -25,6 +25,7 @@ export const SUPPORT_TAB_PATHS = {
   tracking: "/support/officers",
   review: "/support/review",
   news: "/support/news",
+  pursuit: "/support/truy-bat",
 } as const;
 
 export type SupportTab = keyof typeof SUPPORT_TAB_PATHS;
