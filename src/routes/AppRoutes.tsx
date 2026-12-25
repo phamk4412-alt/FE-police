@@ -10,6 +10,7 @@ import SupportReviewPage from "../pages/dashboards/support/SupportReviewPage";
 import SupportIotPage from "../pages/dashboards/support/SupportIotPage";
 import { SUPPORT_TAB_PATHS } from "../utils/constants";
 import UserDashboard from "../pages/dashboards/UserDashboard";
+import PursuitCenter from "../pages/dashboards/pursuit/PursuitCenter";
 import EntryRedirect from "./EntryRedirect";
 
 function AppRoutes() {
@@ -40,6 +41,22 @@ function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={["user"]}>
               <UserDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/truy-bat"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <PursuitCenter role="admin" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={SUPPORT_TAB_PATHS.pursuit}
+          element={
+            <ProtectedRoute allowedRoles={["support"]}>
+              <PursuitCenter role="support" />
             </ProtectedRoute>
           }
         />

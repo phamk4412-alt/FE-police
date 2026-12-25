@@ -28,4 +28,5 @@ function watchIncidentFeed(refresh: () => void, events: string[], fallbackInterv
 
 export function watchSupportReports(refresh: () => void) { return watchIncidentFeed(refresh, ["SupportReportsChanged"], 30000); }
 export function watchPoliceReports(refresh: () => void) { return watchIncidentFeed(refresh, ["IncidentCreated", "IncidentUpdated", "IncidentDeleted"], 0); }
+export function watchPursuits(refresh: () => void) { return watchIncidentFeed(refresh, ["PursuitSightingCreated", "PursuitChanged", "PursuitDispatchCreated"], 15000); }
 export function watchPublicIncidents(refresh: () => void) { return watchIncidentFeed(refresh, ["PublicIncidentsChanged"], 0); }

@@ -7,12 +7,12 @@ import { APP_NAME, ROLE_LABELS, SUPPORT_TAB_PATHS, type SupportTab } from "../..
 import "./headerNavigation.css";
 
 interface HeaderProps {
-  activeUserTab?: "home" | "map" | "news";
+  activeUserTab?: "home" | "map" | "news" | "wanted";
   activeSupportTab?: SupportTab;
   isMobileNavOpen?: boolean;
   onMenuClick?: () => void;
   onSupportTabChange?: (tab: SupportTab) => void;
-  onUserTabChange?: (tab: "home" | "map" | "news") => void;
+  onUserTabChange?: (tab: "home" | "map" | "news" | "wanted") => void;
   role: UserRole;
 }
 
@@ -20,12 +20,14 @@ const userTabs = [
   { id: "home", to: "/user", label: "Trang chủ", icon: "chart" },
   { id: "map", to: "/user/map", label: "Bản đồ", icon: "map" },
   { id: "news", to: "/user/news", label: "Tin tức", icon: "file" },
+  { id: "wanted", to: "/user/truy-na", label: "Truy nã", icon: "shield" },
 ] as const;
 
 const supportTabs = [
   { id: "duty", label: "Thường trực", icon: "activity" },
   { id: "tracking", label: "Theo dõi Công an", icon: "users" },
   { id: "iot", label: "Giám sát IoT", icon: "camera" },
+  { id: "pursuit", label: "Truy bắt", icon: "shield" },
   { id: "review", label: "Duyệt vụ việc", icon: "review" },
   { id: "news", label: "Tin tức", icon: "file" },
 ] as const;

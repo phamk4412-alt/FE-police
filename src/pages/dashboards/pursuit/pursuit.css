@@ -1,0 +1,111 @@
+.pursuit-center { display: grid; gap: 18px; }
+.pursuit-heading h2 { margin: 4px 0; }
+.pursuit-heading span { color: var(--muted); }
+.pursuit-message { margin: 0; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--primary-soft); color: var(--ink); border: 1px solid var(--line-strong); }
+.pursuit-muted { color: var(--muted); font-size: 0.86rem; margin: 4px 0 10px; }
+.pursuit-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow-sm); min-width: 0; }
+.pursuit-panel h3 { margin: 0 0 6px; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+.pursuit-panel h4 { margin: 14px 0 6px; font-size: 0.9rem; color: var(--muted); }
+.pursuit-count { background: var(--warning); color: #111; border-radius: 999px; padding: 0 8px; font-size: 0.78rem; }
+.pursuit-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.pursuit-cases ul, .pursuit-sightings, .pursuit-units, .pursuit-legend, .pursuit-camlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pursuit-cases li button { width: 100%; text-align: left; background: var(--surface-soft); border: 1px solid var(--line); color: var(--text); border-radius: var(--radius-sm); padding: 10px 12px; cursor: pointer; display: grid; gap: 2px; }
+.pursuit-cases li button.is-active { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
+.pursuit-cases small { color: var(--muted); }
+.pursuit-new { margin-top: 14px; display: grid; gap: 8px; }
+.pursuit-new summary { cursor: pointer; display: flex; gap: 6px; align-items: center; color: var(--ink); font-weight: 600; }
+.pursuit-new label, .pursuit-form { display: grid; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+.pursuit-center input, .pursuit-center select, .pursuit-center textarea { background: var(--surface-soft); color: var(--text); border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 10px; font: inherit; min-width: 0; }
+.pursuit-btn { background: var(--surface-soft); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 0.85rem; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.pursuit-btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+.pursuit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.pursuit-map-panel header { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.pursuit-map { height: 520px; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--line); background: #e5e7eb; }
+.pursuit-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 0.82rem; color: var(--text); }
+.pursuit-legend li { display: flex; align-items: center; gap: 6px; }
+.pursuit-legend i { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+.pursuit-suspect { margin-top: 12px; display: grid; gap: 2px; padding: 10px 12px; border-left: 3px solid var(--primary); background: var(--surface-soft); border-radius: 6px; }
+.pursuit-suspect span, .pursuit-suspect small { color: var(--muted); }
+.pursuit-suspect em, .tag-sample { font-style: normal; font-size: 0.72rem; background: var(--warning); color: #111; border-radius: 4px; padding: 0 6px; width: fit-content; margin-left: 6px; }
+.pursuit-side { display: grid; gap: 16px; }
+.pursuit-sightings li { display: grid; grid-template-columns: 76px 1fr; gap: 10px; padding: 8px; border-radius: var(--radius-sm); background: var(--surface-soft); border: 1px solid var(--line); }
+.pursuit-sightings li.is-focus { border-color: var(--warning); }
+.pursuit-sightings img, .pursuit-nophoto { width: 76px; height: 76px; object-fit: cover; border-radius: 8px; display: grid; place-items: center; background: var(--surface-elevated); color: var(--subtle); font-size: 0.72rem; }
+.pursuit-sightings div, .pursuit-units li > div { display: grid; gap: 2px; min-width: 0; }
+.pursuit-sightings small, .pursuit-units small { color: var(--muted); font-size: 0.8rem; }
+.pursuit-actions { display: flex !important; gap: 6px; margin-top: 4px; }
+.pursuit-units li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-soft); border: 1px solid var(--line); }
+.camera-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.camera-wall figure { margin: 0; background: var(--surface-soft); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+.camera-wall img, .camera-placeholder { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: #0b0f14; }
+.camera-placeholder { display: grid; place-items: center; align-content: center; gap: 6px; text-align: center; padding: 10px; color: var(--muted); }
+.camera-placeholder span { font-size: 1.6rem; }
+.camera-wall figcaption { padding: 8px 10px; display: grid; gap: 2px; }
+.camera-wall figcaption small { color: var(--muted); font-size: 0.78rem; }
+.crime-hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; height: 140px; align-items: end; }
+.crime-hours div { height: 100%; display: grid; grid-template-rows: 1fr auto; align-items: end; text-align: center; border-radius: 4px; }
+.crime-hours div.is-band { background: rgba(56, 189, 248, 0.08); }
+.crime-hours span { display: block; background: var(--primary); border-radius: 3px 3px 0 0; min-height: 2px; align-self: end; }
+.crime-hours small { color: var(--subtle); font-size: 0.7rem; height: 14px; }
+.crime-band { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+.pursuit-admin-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.pursuit-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.pursuit-table th, .pursuit-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.pursuit-table th { color: var(--muted); font-weight: 500; }
+.pursuit-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pursuit-form h4 { margin: 0 0 4px; color: var(--ink); }
+.pursuit-camlist li { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 0.82rem; color: var(--text); }
+/* Leaflet markers */
+.pm-dot { display: block; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.25); }
+.pm-dot.is-live { animation: pm-pulse 1.4s ease-out infinite; }
+.pm-dot.is-pending { border-style: dashed; }
+@keyframes pm-pulse { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,.7); } 100% { box-shadow: 0 0 0 18px rgba(220,38,38,0); } }
+.pm-cam, .pm-unit, .pm-target { display: grid; place-items: center; width: 100%; height: 100%; font-size: 16px; background: #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.pm-unit { font-size: 18px; border: 2px solid #2563eb; }
+.pm-unit.is-busy { border-color: #f97316; }
+.pm-target { background: transparent; box-shadow: none; font-size: 22px; }
+@media (max-width: 1280px) { .pursuit-grid { grid-template-columns: 1fr 340px; } .pursuit-cases { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .pursuit-grid, .pursuit-admin-grid { grid-template-columns: 1fr; } .pursuit-map { height: 380px; } }
+.pursuit-admin-grid { grid-template-columns: 1fr 1fr; }
+.pursuit-admin-grid > div { grid-column: 1 / -1; overflow-x: auto; }
+.crime-band { display: flex !important; }
+.crime-band select { width: auto !important; flex: 0 0 auto; }
+
+/* Nhan dien khuon mat truy na */
+.wanted-thumb { width: 48px; height: 58px; object-fit: cover; border-radius: 6px; display: grid; place-items: center; background: var(--surface-elevated); color: var(--subtle); font-size: 0.66rem; text-align: center; }
+.wanted-row-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.pursuit-table tr.is-editing td { background: var(--primary-soft); }
+.wanted-photo-field input { padding: 6px; }
+.face-test span { font-size: 0.82rem; }
+.face-result { display: grid; gap: 6px; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--surface-soft); color: var(--text); }
+.face-result.is-match { border-color: var(--danger, #dc2626); box-shadow: 0 0 0 1px var(--danger, #dc2626) inset; }
+.face-result ul { margin: 0; padding-left: 18px; font-size: 0.82rem; }
+.face-result small { color: var(--muted); }
+.face-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.face-pair figure { margin: 0; display: grid; gap: 4px; }
+.face-pair img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; background: #0b0f14; }
+.face-pair figcaption { font-size: 0.78rem; color: var(--muted); }
+.face-reference { display: flex; align-items: center; gap: 6px; }
+.face-reference img { width: 40px; height: 48px; object-fit: cover; border-radius: 6px; }
+
+/* Nguoi dan xem danh sach truy na */
+.wanted-public { display: grid; gap: 16px; }
+.wanted-public-search { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 0 12px; }
+.wanted-public-search input { flex: 1; border: 0; background: transparent; color: var(--text); font: inherit; padding: 12px 0; outline: none; }
+.wanted-public-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.wanted-public-list li { display: grid; grid-template-columns: 110px 1fr; gap: 14px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.wanted-public-list li.is-nguy_hiem { border-left-color: #f97316; }
+.wanted-public-list li.is-dac_biet { border-left-color: var(--danger, #dc2626); }
+.wanted-public-list img, .wanted-public-nophoto { width: 110px; height: 136px; object-fit: cover; border-radius: 10px; background: var(--surface-soft); display: grid; place-items: center; color: var(--subtle); }
+.wanted-public-list li > div { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.wanted-public-list p { margin: 0; font-size: 0.86rem; color: var(--text); }
+.wanted-public-list small { color: var(--muted); font-size: 0.8rem; }
+.wanted-public-crime { font-size: 0.88rem; color: var(--ink); }
+.wanted-public-danger { width: fit-content; font-size: 0.75rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--line-strong); color: var(--text); }
+.wanted-public-danger.is-nguy_hiem { color: #f97316; border-color: #f97316; }
+.wanted-public-danger.is-dac_biet { color: var(--danger, #dc2626); border-color: var(--danger, #dc2626); }
+.wanted-public-call { display: inline-flex; align-items: center; gap: 6px; width: fit-content; margin-top: 6px; }
+.wanted-public-call svg { width: 16px; height: 16px; }
+@media (max-width: 520px) { .wanted-public-list { grid-template-columns: 1fr; } .wanted-public-list li { grid-template-columns: 88px 1fr; } .wanted-public-list img, .wanted-public-nophoto { width: 88px; height: 110px; } }
+.face-pair { max-width: 420px; }
+.wanted-public-list .tag-sample { white-space: nowrap; display: inline-block; }
