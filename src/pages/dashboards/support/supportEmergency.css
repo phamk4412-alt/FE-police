@@ -10,6 +10,8 @@
 .sos-alert-eyebrow { margin:0 0 4px; color:#ff8fa3; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
 .sos-alert-head h2 { margin:0; font-size:20px; line-height:1.25; color:#fff; }
 .sos-alert-close { flex:none; display:grid; place-items:center; width:34px; height:34px; border:0; border-radius:10px; background:#ffffff0d; color:#a4b0be; cursor:pointer; }
+.sos-alert-mute { flex:none; height:34px; padding:0 10px; border:1px solid #ff385c55; border-radius:10px; background:#ff385c1a; color:#ff8fa3; font-size:11px; font-weight:600; cursor:pointer; }
+.sos-alert-mute[aria-pressed=true] { border-color:#24313d; background:#ffffff0d; color:#a4b0be; }
 .sos-alert-close:hover { background:#ffffff1a; color:#fff; }
 .sos-alert-close svg { width:16px; height:16px; }
 .sos-alert-info { display:grid; gap:10px; margin:0; padding:4px 20px 16px; }

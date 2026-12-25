@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import AdminIcon from "../../../components/admin/AdminIcons";
 import { API_URL } from "../../../services/api";
 import { getIncidentCoordinates, getIncidentCreatedAt, getIncidentId, getIncidentLocation, getIncidentReporterName, getSosIotCamera, type Incident } from "../../../types/incident";
+import { startEmergencyAlarmLoop } from "./emergencySound";
 import "./supportEmergency.css";
 
 const imageUrl = (url: string) => /^(https?:|data:|blob:)/i.test(url) ? url : `${API_URL}${url.startsWith("/") ? "" : "/"}${url}`;
@@ -19,7 +20,12 @@ export default function EmergencyAlert({ incident, remaining, onView, onAccept, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showCamera, setShowCamera] = useState(false);
+  const [muted, setMuted] = useState(false);
   useEffect(() => { const dialog = ref.current; if (dialog && !dialog.open) dialog.showModal(); return () => dialog?.close(); }, []);
+  useEffect(() => {
+    if (muted) return;
+    return startEmergencyAlarmLoop();
+  }, [muted]);
   const coordinates = getIncidentCoordinates(incident);
   const address = incident.address || incident.Address || getIncidentLocation(incident);
   const iotCamera = getSosIotCamera(incident);
@@ -33,6 +39,7 @@ export default function EmergencyAlert({ incident, remaining, onView, onAccept, 
     <header className="sos-alert-head">
       <span className="sos-alert-icon"><AdminIcon name="alert" /></span>
       <div><p className="sos-alert-eyebrow">SOS · Lắc điện thoại 3 lần{remaining > 0 ? ` · còn ${remaining} cảnh báo khác` : ""}</p><h2 id="sos-alert-title">Người dân cần hỗ trợ - Khẩn cấp</h2></div>
+      <button type="button" className="sos-alert-mute" aria-pressed={muted} onClick={() => setMuted((v) => !v)}>{muted ? "Bật còi" : "Tắt còi"}</button>
       <button type="button" className="sos-alert-close" aria-label="Đóng cảnh báo" onClick={onClose}><AdminIcon name="close" /></button>
     </header>
     <dl className="sos-alert-info">

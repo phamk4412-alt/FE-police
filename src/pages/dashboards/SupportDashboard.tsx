@@ -6,6 +6,7 @@ import DashboardLayout from "../../components/layout/DashboardLayout";
 import DutyWorkspace from "./support/DutyWorkspace";
 import EmergencyAlert from "./support/EmergencyAlert";
 import { needsEmergencyPopup, sortByPriority } from "./support/emergency";
+import { primeEmergencySound } from "./support/emergencySound";
 import AdminIcon from "../../components/admin/AdminIcons";
 import SupportNewsManager from "../news/SupportNewsManager";
 import SupportOfficerTracking from "./support/SupportOfficerTracking";
@@ -51,6 +52,10 @@ function SupportDashboard() {
   const [statusByIncident, setStatusByIncident] = useState<Record<string, string>>({});
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
   const [dismissedSosIds, setDismissedSosIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    primeEmergencySound();
+  }, []);
 
   useEffect(() => {
     if (location.pathname.startsWith("/support/officers")) {
