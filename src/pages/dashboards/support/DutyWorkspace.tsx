@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import AdminIcon, { type AdminIconName } from "../../../components/admin/AdminIcons";
 import { API_URL } from "../../../services/api";
 import IotAlertPanel from "./IotAlertPanel";
+import { isEmergencyIncident, sortByPriority } from "./emergency";
 import { getIotAlert, getPoliceAcceptance, getIncidentCategory, getIncidentCreatedAt, getIncidentDetail, getIncidentId, getIncidentImageUrls, getIncidentLocation, getIncidentPhone, getIncidentReporterName, getIncidentStatus, getIncidentCoordinates, type IncidentPhoto, type Incident, type IotCallOutcome } from "../../../types/incident";
 import "./supportDuty.css";
+import "./supportEmergency.css";
 
 type Action = { label: string; icon: AdminIconName; active: boolean; onClick: () => void };
 const completed = /^(completed|done|resolved|hoàn thành|đã hoàn thành|da xu ly|đã xử lý)$/i;
@@ -58,11 +60,16 @@ export default function DutyWorkspace({ incidents, selectedIncident, statusByInc
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [priority, setPriority] = useState<"all" | "emergency" | "normal">("all");
   const [preview, setPreview] = useState<string | null>(null);
   const detailsRef = useRef<HTMLDivElement>(null);
   const statusOf = (item: Incident) => statusByIncident[getIncidentId(item)] || getIncidentStatus(item);
   const filters = [{ key: "all", label: "Tất cả", test: () => true }, { key: "new", label: "Mới", test: (item: Incident) => fresh.test(statusOf(item)) }, { key: "active", label: "Đang xử lý", test: (item: Incident) => !completed.test(statusOf(item)) && !fresh.test(statusOf(item)) }, { key: "done", label: "Hoàn thành", test: (item: Incident) => completed.test(statusOf(item)) }];
-  const visible = incidents.filter((item) => filters.find((entry) => entry.key === filter)!.test(item) && normalize(`${getIncidentId(item)} ${getIncidentCategory(item)} ${getIncidentLocation(item)} ${getIncidentReporterName(item)}`).includes(normalize(query.trim())));
+  const priorities = [{ key: "all", label: "Tất cả mức độ", test: () => true }, { key: "emergency", label: "Khẩn cấp", test: isEmergencyIncident }, { key: "normal", label: "Thường", test: (item: Incident) => !isEmergencyIncident(item) }] as const;
+  const priorityTest = priorities.find((entry) => entry.key === priority)!.test;
+  const visible = sortByPriority(incidents.filter((item) => filters.find((entry) => entry.key === filter)!.test(item) && priorityTest(item) && normalize(`${getIncidentId(item)} ${getIncidentCategory(item)} ${getIncidentLocation(item)} ${getIncidentReporterName(item)}`).includes(normalize(query.trim()))));
+  const firstNormal = visible.findIndex((item) => !isEmergencyIncident(item));
+  const showGroups = visible.some(isEmergencyIncident);
   const id = selectedIncident ? getIncidentId(selectedIncident) : "";
   const acceptance = selectedIncident ? getPoliceAcceptance(selectedIncident) : null;
   const coordinates = selectedIncident ? getIncidentCoordinates(selectedIncident) : null;
@@ -72,12 +79,16 @@ export default function DutyWorkspace({ incidents, selectedIncident, statusByInc
       <header><p className="eyebrow">Hàng đợi báo cáo</p><h3>Báo cáo mới nhất <span>{incidents.length}</span></h3></header>
       <label className="duty-search"><AdminIcon name="search" /><input type="search" aria-label="Tìm báo cáo" placeholder="Tìm mã, khu vực, người gửi..." value={query} onChange={(event) => setQuery(event.target.value)} /></label>
       <div className="duty-filters" role="group" aria-label="Lọc trạng thái báo cáo">{filters.map((entry) => <button type="button" key={entry.key} aria-pressed={filter === entry.key} onClick={() => setFilter(entry.key)}>{entry.label}<span>{incidents.filter(entry.test).length}</span></button>)}</div>
+      <div className="duty-filters duty-priority" role="group" aria-label="Lọc mức độ ưu tiên">{priorities.map((entry) => <button type="button" key={entry.key} data-priority={entry.key} aria-pressed={priority === entry.key} onClick={() => setPriority(entry.key)}>{entry.key === "emergency" && <AdminIcon name="alert" />}{entry.label}<span>{incidents.filter(entry.test).length}</span></button>)}</div>
       {loadState !== "ready" && <p className={`duty-load is-${loadState}`} role="status">{loadState === "loading" ? "Đang tải báo cáo…" : "Không thể tải báo cáo. Dữ liệu đã lưu được giữ lại nếu có."}</p>}
-      <div className="duty-report-list">{visible.map((item) => <div className={`duty-report-row ${id === getIncidentId(item) ? "is-selected" : ""}`} key={getIncidentId(item)}>
+      <div className="duty-report-list">{visible.map((item, index) => <div key={getIncidentId(item)}>
+        {showGroups && index === 0 && isEmergencyIncident(item) && <p className="duty-group-label is-emergency"><AdminIcon name="alert" />Khẩn cấp · Lắc điện thoại</p>}
+        {showGroups && index === firstNormal && <p className="duty-group-label">Báo cáo thường</p>}
+        <div className={`duty-report-row ${id === getIncidentId(item) ? "is-selected" : ""} ${isEmergencyIncident(item) ? "is-emergency" : ""}`}>
         <button className="duty-report" type="button" aria-pressed={id === getIncidentId(item)} onClick={() => onSelect(item)}><span className={`duty-category-icon icon-${categoryIcon(getIncidentCategory(item))}`}><AdminIcon name={categoryIcon(getIncidentCategory(item))} /></span>
-          <span className="duty-report-copy"><span className="duty-report-id">{getIncidentId(item)} {fresh.test(statusOf(item)) && <em>Mới</em>}{getIotAlert(item) && <em className="duty-iot-tag">Camera IoT</em>}</span><strong>{getIncidentCategory(item)}</strong><small><AdminIcon name="mapPin" />{getIncidentLocation(item) || "Chưa có khu vực"}</small><small><AdminIcon name="clock" />{dateText(getIncidentCreatedAt(item))}</small><small>{statusLabel(statusOf(item))}</small></span><AdminIcon name="chevronRight" /></button>
+          <span className="duty-report-copy"><span className="duty-report-id">{getIncidentId(item)} {isEmergencyIncident(item) && <em className="duty-sos-tag">Khẩn cấp</em>}{fresh.test(statusOf(item)) && <em>Mới</em>}{getIotAlert(item) && <em className="duty-iot-tag">Camera IoT</em>}</span><strong>{getIncidentCategory(item)}</strong><small><AdminIcon name="mapPin" />{getIncidentLocation(item) || "Chưa có khu vực"}</small><small><AdminIcon name="clock" />{dateText(getIncidentCreatedAt(item))}</small><small>{statusLabel(statusOf(item))}</small></span><AdminIcon name="chevronRight" /></button>
         <button className="duty-delete" aria-label={`Xóa báo cáo ${getIncidentId(item)}`} type="button" onClick={() => onDelete(getIncidentId(item))}><AdminIcon name="delete" /></button>
-      </div>)}</div>
+      </div></div>)}</div>
       {!visible.length && loadState !== "loading" && <div className="duty-empty"><AdminIcon name="file" /><strong>{incidents.length ? "Không có báo cáo phù hợp" : "Chưa có báo cáo"}</strong><p>{incidents.length ? "Thử thay đổi từ khóa hoặc trạng thái." : "Danh sách sẽ cập nhật khi có dữ liệu báo cáo."}</p></div>}
     </aside>
     <section className="duty-detail" aria-label="Chi tiết báo cáo">
