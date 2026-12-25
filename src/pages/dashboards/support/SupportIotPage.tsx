@@ -8,7 +8,7 @@ import { API_URL } from "../../../services/api";
 import { getSupportIotDevices, type IotDevice } from "../../../services/iotDeviceService";
 import { addIotCallAttempt, getSupportIncidents } from "../../../services/supportIncidentService";
 import { watchSupportReports } from "../../../services/supportRealtime";
-import { getIncidentCreatedAt, getIncidentId, getIncidentImageUrls, getIncidentStatus, getIotAlert, type Incident, type IotAlert, type IotCallOutcome } from "../../../types/incident";
+import { getIncidentCreatedAt, getIncidentId, getIncidentImageUrls, getIncidentStatus, getIotAlert, cleanIotAiText, type Incident, type IotAlert, type IotCallOutcome } from "../../../types/incident";
 import { SUPPORT_TAB_PATHS } from "../../../utils/constants";
 import IotAlertPanel from "./IotAlertPanel";
 import "./supportDuty.css";
@@ -52,7 +52,7 @@ function deviceMarker(device: IotDevice, connection: ConnectionStatus): Incident
   return {
     id: `iot-device-${device.id}`, title: `Camera ${device.name}`, category: "Camera IoT",
     latitude: device.latitude, longitude: device.longitude, location: device.address,
-    status: connectionLabels[connection], detail: device.lastResult || "Chưa có kết quả gần nhất.",
+    status: connectionLabels[connection], detail: cleanIotAiText(device.lastResult) || "Chưa có kết quả gần nhất.",
     createdAt: device.lastSeenAt || device.createdAt,
   };
 }
@@ -158,7 +158,7 @@ export default function SupportIotPage() {
             <td>{device.contactName || "Chưa có tên"}<br /><small className="iot-muted">{device.contactPhone}</small></td>
             <td><span className={`iot-state is-${state}`}><i className={`iot-dot is-${state}`} aria-hidden="true" />{connectionLabels[state]}</span></td>
             <td>{timeText(device.lastSeenAt)}</td>
-            <td className="iot-last-result">{device.lastResult || "Chưa có"}</td>
+            <td className="iot-last-result">{cleanIotAiText(device.lastResult) || "Chưa có"}</td>
             <td>{alertCount}</td>
           </tr>)}</tbody></table></div>
         {!visibleDevices.length && <EmptyState icon="camera" title={devices.length ? "Không tìm thấy thiết bị phù hợp" : "Chưa có thiết bị IoT"}>{devices.length ? "Thử thay đổi từ khóa hoặc trạng thái kết nối." : "Admin thêm camera ở Quản trị > Thiết bị IoT, rồi nhập khóa vào camera hoặc script trên laptop."}</EmptyState>}
@@ -169,7 +169,7 @@ export default function SupportIotPage() {
           <div className="iot-alert-list" aria-live="polite">
             {visibleAlerts.map((alert) => <button type="button" key={alert.id} className={`iot-alert-row is-${alert.status}${alert.id === selectedId ? " is-selected" : ""}`} aria-pressed={alert.id === selectedId} onClick={() => setSelectedId(alert.id)}>
               <span className="iot-alert-top"><strong>{alert.iot.deviceName}</strong><em>{alertLabels[alert.status]}</em></span>
-              <span className="iot-alert-summary">{alert.iot.aiSummary || "Chưa có mô tả."}</span>
+              <span className="iot-alert-summary">{alert.iot.aiAvailable ? cleanIotAiText(alert.iot.aiSummary) || "Chưa có mô tả." : "AI chưa phân tích được ảnh này."}</span>
               <small><AdminIcon name="clock" />{timeText(alert.createdAt)}</small>
             </button>)}
             {visibleAlerts.length === 0 && <EmptyState icon="bell" title={alertFilter === "all" ? "Chưa có cảnh báo" : "Chưa có cảnh báo ở trạng thái này"}>{alertFilter === "all" ? "Khi camera thấy người và AI đánh giá nguy hiểm 2 lần liên tiếp, cảnh báo sẽ hiện tại đây." : "Chọn bộ lọc khác để xem các cảnh báo còn lại."}</EmptyState>}

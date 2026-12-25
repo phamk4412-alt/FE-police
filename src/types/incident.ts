@@ -106,3 +106,12 @@ export function getIncidentPhone(incident: Incident) {
 export function getIncidentImageUrls(incident: Incident) {
   return incident.ImageUrls || incident.imageUrls || [];
 }
+
+const AI_TECH_ERROR = /ngrok|LM Studio|Bé Còi đang nghỉ|chưa kết nối được/i;
+/** Bỏ các câu lỗi kỹ thuật (ngrok, LM Studio...) khỏi kết quả AI của camera IoT trước khi hiện lên giao diện. */
+export function cleanIotAiText(text: string | null | undefined, fallback = "AI chưa phân tích được ảnh này, hãy xem ảnh rồi gọi xác nhận.") {
+  const value = (text || "").trim();
+  if (!value || !AI_TECH_ERROR.test(value)) return value;
+  const prefix = /^(Đã báo Hỗ trợ|An toàn|Lần 1[^:]*):\s*/i.exec(value)?.[0] || "";
+  return prefix + fallback;
+}
