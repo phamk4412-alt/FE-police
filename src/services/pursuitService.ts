@@ -127,10 +127,13 @@ export function compassLabel(deg: number | null | undefined) {
   return names[Math.round(deg / 45) % 8];
 }
 
-// Tuyen duong xe chay tu may chu OSRM cong khai (du lieu OpenStreetMap). Loi thi ve duong thang.
+export const MAPBOX_TOKEN = (import.meta.env.VITE_MAPBOX_TOKEN || import.meta.env.VITE_MAPBOX_ACCESS_TOKEN) as string | undefined;
+
+// Tuyen duong xe chay: Mapbox Directions (cung token voi ban do), loi thi uoc tinh duong thang.
 export async function fetchRoute(from: [number, number], to: [number, number]) {
   try {
-    const url = `https://router.project-osrm.org/route/v1/driving/${from[1]},${from[0]};${to[1]},${to[0]}?overview=full&geometries=geojson`;
+    if (!MAPBOX_TOKEN) throw new Error("no token");
+    const url = `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${from[1]},${from[0]};${to[1]},${to[0]}?geometries=geojson&overview=full&access_token=${MAPBOX_TOKEN}`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(String(res.status));
     const data = await res.json() as { routes?: { duration: number; distance: number; geometry: { coordinates: [number, number][] } }[] };

@@ -109,3 +109,6 @@
 @media (max-width: 520px) { .wanted-public-list { grid-template-columns: 1fr; } .wanted-public-list li { grid-template-columns: 88px 1fr; } .wanted-public-list img, .wanted-public-nophoto { width: 88px; height: 110px; } }
 .face-pair { max-width: 420px; }
 .wanted-public-list .tag-sample { white-space: nowrap; display: inline-block; }
+.pursuit-map-missing { display: grid; place-items: center; color: #334155; padding: 20px; text-align: center; }
+.pursuit-map .mapboxgl-popup-content { color: #111; font-size: 0.82rem; padding: 6px 10px; }
+.pm-cam, .pm-unit, .pm-target { width: 28px; height: 28px; cursor: pointer; }
