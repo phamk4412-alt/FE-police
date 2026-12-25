@@ -4,6 +4,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import DashboardStatCards, { type DashboardStatCardItem } from "../../components/common/DashboardStatCards";
 import DashboardLayout from "../../components/layout/DashboardLayout";
 import DutyWorkspace from "./support/DutyWorkspace";
+import EmergencyAlert from "./support/EmergencyAlert";
+import { needsEmergencyPopup, sortByPriority } from "./support/emergency";
 import AdminIcon from "../../components/admin/AdminIcons";
 import SupportNewsManager from "../news/SupportNewsManager";
 import SupportOfficerTracking from "./support/SupportOfficerTracking";
@@ -48,6 +50,7 @@ function SupportDashboard() {
   const [selectedIncidentId, setSelectedIncidentId] = useState("");
   const [statusByIncident, setStatusByIncident] = useState<Record<string, string>>({});
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
+  const [dismissedSosIds, setDismissedSosIds] = useState<string[]>([]);
 
   useEffect(() => {
     if (location.pathname.startsWith("/support/officers")) {
@@ -64,7 +67,7 @@ function SupportDashboard() {
       do {
         again = false;
         try {
-          const items = await getSupportIncidents();
+          const items = sortByPriority(await getSupportIncidents());
           if (!isMounted) return;
           setIncidents(items);
           setStatusByIncident({});
@@ -84,6 +87,12 @@ function SupportDashboard() {
     () => incidents.find((incident) => getIncidentId(incident) === selectedIncidentId) || incidents[0] || null,
     [incidents, selectedIncidentId],
   );
+
+  const pendingSosAlerts = useMemo(
+    () => incidents.filter((item) => needsEmergencyPopup(item) && !dismissedSosIds.includes(getIncidentId(item))),
+    [incidents, dismissedSosIds],
+  );
+  const activeSosAlert = pendingSosAlerts[0] || null;
 
   const supportStats = useMemo<DashboardStatCardItem[]>(() => {
     const activeCount = incidents.filter((incident) => {
@@ -123,6 +132,21 @@ function SupportDashboard() {
       delete next[id];
       return next;
     });
+  }
+
+  function dismissSosAlert(id: string) {
+    setDismissedSosIds((current) => (current.includes(id) ? current : [...current, id]));
+  }
+
+  async function handleAcceptSosAlert(incident: Incident) {
+    const id = getIncidentId(incident);
+    await updateSupportIncidentStatus(id, "Đã tiếp nhận");
+    dismissSosAlert(id);
+    setSelectedIncidentId(id);
+    const items = sortByPriority(await getSupportIncidents());
+    setIncidents(items);
+    setStatusByIncident({});
+    saveSupportCases(items);
   }
 
   function handleStatusAction(action: string) {
@@ -202,6 +226,20 @@ function SupportDashboard() {
         actions={statusActions.map((action, index) => ({ label: index === 0 ? "Tiếp nhận xử lý" : getActionLabel(action), icon: statusActionIcons[index],
           active: selectedIncident ? statusByIncident[getIncidentId(selectedIncident)] === getStoredStatus(action) : false,
           onClick: () => handleStatusAction(action) }))} />
+      {activeSosAlert && (
+        <EmergencyAlert
+          key={getIncidentId(activeSosAlert)}
+          incident={activeSosAlert}
+          remaining={Math.max(0, pendingSosAlerts.length - 1)}
+          onView={() => {
+            const id = getIncidentId(activeSosAlert);
+            dismissSosAlert(id);
+            setSelectedIncidentId(id);
+          }}
+          onAccept={() => handleAcceptSosAlert(activeSosAlert)}
+          onClose={() => dismissSosAlert(getIncidentId(activeSosAlert))}
+        />
+      )}
       </>
       )}
     </DashboardLayout>
