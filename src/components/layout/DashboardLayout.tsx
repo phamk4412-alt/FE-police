@@ -14,11 +14,11 @@ const defaultDecorByRole: Record<Exclude<UserRole, "support" | "police">, Vietna
 
 interface DashboardLayoutProps {
   activeSupportTab?: SupportTab;
-  activeUserTab?: "home" | "map" | "news";
+  activeUserTab?: "home" | "map" | "news" | "wanted";
   children: ReactNode;
   decorVariant?: VietnameseDecorVariant;
   onSupportTabChange?: (tab: SupportTab) => void;
-  onUserTabChange?: (tab: "home" | "map" | "news") => void;
+  onUserTabChange?: (tab: "home" | "map" | "news" | "wanted") => void;
   role: UserRole;
 }
 

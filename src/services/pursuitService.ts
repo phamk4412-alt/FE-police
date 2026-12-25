@@ -12,7 +12,7 @@ export interface WantedPerson {
 export interface Sighting {
   Id: string; CaseId: string | null; WantedPersonId: string | null; ReporterName: string;
   Latitude: number; Longitude: number; AccuracyMeters: number | null; HeadingDegrees: number | null;
-  Direction: string; Note: string; PhotoUrl: string | null; Mode: "photo" | "follow";
+  Direction: string; Note: string; PhotoUrl: string | null; Mode: "photo" | "follow" | "face";
   Status: "pending" | "confirmed" | "rejected"; ReviewedBy: string | null; ReviewedAt: string | null; CreatedAt: string;
 }
 
@@ -65,6 +65,34 @@ export const getWantedAdmin = () => apiFetch<WantedPerson[]>("/api/admin/wanted"
 export const saveWanted = (input: WantedInput, id?: string) =>
   apiFetch<WantedPerson>(id ? `/api/admin/wanted/${id}` : "/api/admin/wanted", { method: id ? "PUT" : "POST", ...json(input) });
 export const deleteWanted = (id: string) => apiFetch<void>(`/api/admin/wanted/${id}`, { method: "DELETE" });
+
+// ---- Nhan dien khuon mat truy na (Face++) ----
+export interface FaceCandidate {
+  WantedPersonId: string; FullName: string; Crime: string; DangerLevel: DangerLevel; PhotoUrl: string;
+  Confidence: number; Threshold: number; IsMatch: boolean;
+}
+export interface FaceMatchResult {
+  status: "match" | "no_match" | "no_face" | "no_wanted_photos" | "not_configured" | "face_api_error";
+  message: string; faceCount?: number; faceSize?: string; best?: FaceCandidate | null;
+  candidates?: FaceCandidate[]; skipped?: string[]; sightingId?: string | null; capturePhotoUrl?: string;
+}
+
+export const uploadWantedPhoto = (id: string, file: File) => {
+  const body = new FormData();
+  body.append("photo", file);
+  return apiFetch<{ wanted: WantedPerson; faceCount: number | null; faceWarning: string | null }>(
+    `/api/admin/wanted/${id}/photo`, { method: "POST", body });
+};
+
+export const faceMatch = (file: Blob, location?: { latitude: number; longitude: number } | null) => {
+  const body = new FormData();
+  body.append("photo", file, "anh.jpg");
+  if (location) {
+    body.append("latitude", String(location.latitude));
+    body.append("longitude", String(location.longitude));
+  }
+  return apiFetch<FaceMatchResult>("/api/wanted/face-match", { method: "POST", body });
+};
 
 export const getCameras = () => apiFetch<TrafficCamera[]>("/api/traffic-cameras");
 export const saveCamera = (input: CameraInput, id?: string) =>

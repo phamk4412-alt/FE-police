@@ -27,6 +27,17 @@ const ago = (iso: string | null) => {
 };
 const km = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
 
+// Tin tu camera nhan dien mat: dat anh goc trong ho so canh anh camera de can bo doi chieu.
+function FaceReference({ wanted }: { wanted?: WantedPerson }) {
+  if (!wanted) return null;
+  return (
+    <span className="face-reference">
+      {wanted.PhotoUrl ? <img src={photoUrl(wanted.PhotoUrl)!} alt={`Ảnh hồ sơ ${wanted.FullName}`} /> : null}
+      <small>Ảnh hồ sơ: {wanted.FullName}</small>
+    </span>
+  );
+}
+
 export default function PursuitCenter({ role }: { role: "admin" | "support" }) {
   const navigate = useNavigate();
   const [cases, setCases] = useState<PursuitCase[]>([]);
@@ -203,7 +214,7 @@ export default function PursuitCenter({ role }: { role: "admin" | "support" }) {
 
           <aside className="pursuit-side">
             <section className="pursuit-panel">
-              <h3>Tin người dân chờ xác minh <span className="pursuit-count">{casePending.length}</span></h3>
+              <h3>Tin chờ xác minh (người dân, camera) <span className="pursuit-count">{casePending.length}</span></h3>
               <p className="pursuit-muted">Tin chưa xác minh có thể nhầm người. Chỉ điểm đã xác nhận mới hiện cho người dân.</p>
               {casePending.length === 0 ? <p className="pursuit-muted">Không có tin mới.</p> : null}
               <ul className="pursuit-sightings">
@@ -211,7 +222,8 @@ export default function PursuitCenter({ role }: { role: "admin" | "support" }) {
                   <li key={s.Id} className={focusSighting?.Id === s.Id ? "is-focus" : ""}>
                     {s.PhotoUrl ? <a href={photoUrl(s.PhotoUrl)!} target="_blank" rel="noreferrer"><img src={photoUrl(s.PhotoUrl)!} alt="Ảnh người dân gửi" /></a> : <span className="pursuit-nophoto">Không ảnh</span>}
                     <div>
-                      <strong>{time(s.CreatedAt)} · {s.Mode === "follow" ? "Bám theo" : "Chụp ảnh"}</strong>
+                      <strong>{time(s.CreatedAt)} · {s.Mode === "follow" ? "Bám theo" : s.Mode === "face" ? "Camera nhận diện mặt" : "Chụp ảnh"}</strong>
+                      {s.Mode === "face" ? <FaceReference wanted={wanted.find((w) => w.Id === s.WantedPersonId)} /> : null}
                       <small>{s.ReporterName} · {s.Direction || compassLabel(s.HeadingDegrees) || "chưa rõ hướng"}{s.AccuracyMeters ? ` · ±${Math.round(s.AccuracyMeters)}m` : ""}</small>
                       {s.Note ? <small>{s.Note}</small> : null}
                       <div className="pursuit-actions">
@@ -268,7 +280,7 @@ export default function PursuitCenter({ role }: { role: "admin" | "support" }) {
 
         <CameraWall cameras={cameras} near={last} />
         <CrimeByHour hours={incidents.map(getIncidentCreatedAt).filter(Boolean)} />
-        {role === "admin" ? <WantedManager onChanged={() => { getWantedPublic().then(setWanted).catch(() => undefined); getCameras().then(setCameras).catch(() => undefined); }} /> : null}
+        <WantedManager role={role} onChanged={() => { getWantedPublic().then(setWanted).catch(() => undefined); getCameras().then(setCameras).catch(() => undefined); }} />
         {confirmed.length === 0 && pursuit ? <p className="pursuit-muted">Gợi ý: trên app, người dân bấm “Báo thấy đối tượng” để gửi ảnh và vị trí.</p> : null}
       </div>
     </DashboardLayout>

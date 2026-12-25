@@ -6,6 +6,7 @@ import AdminIcon, { type AdminIconName } from "../../components/admin/AdminIcons
 import DashboardLayout from "../../components/layout/DashboardLayout";
 import MapView from "../../components/map/MapView";
 import UserNewsPage from "../news/UserNewsPage";
+import WantedPublicPage from "./pursuit/WantedPublicPage";
 import ReportPhotoDialog from "./ReportPhotoDialog";
 import ReportCameraDialog from "./ReportCameraDialog";
 import { canStoreMapboxAddress, createIncidentWithImages, readIncidentPhotoMetadata, reverseIncidentAddress } from "../../services/userService";
@@ -61,7 +62,7 @@ function buildIncidentTitle(category: string, description: string) {
   return summary ? `${category} - ${summary}` : category;
 }
 
-type UserDashboardTab = "home" | "map" | "news";
+type UserDashboardTab = "home" | "map" | "news" | "wanted";
 type PhotoDetails = {
   capturedAt?: string;
   exifTime?: string;
@@ -137,7 +138,8 @@ function UserDashboard() {
   const newsMatch = location.pathname.match(/^\/user\/news\/?([^/]*)?/);
   const isNewsRoute = location.pathname.startsWith("/user/news");
   const pathname = location.pathname.replace(/\/+$/, "");
-  const tab: UserDashboardTab = isNewsRoute ? "news" : pathname === "/user/map" ? "map" : "home";
+  const isWantedRoute = pathname === "/user/truy-na";
+  const tab: UserDashboardTab = isNewsRoute ? "news" : isWantedRoute ? "wanted" : pathname === "/user/map" ? "map" : "home";
   const activeUserTab = tab;
   const newsArticleId = newsMatch?.[1] ? decodeURIComponent(newsMatch[1]) : undefined;
   const decorVariant = isNewsRoute
@@ -153,6 +155,7 @@ function UserDashboard() {
       home: "/user",
       map: "/user/map",
       news: "/user/news",
+      wanted: "/user/truy-na",
     };
     const nextPath = tabPaths[nextTab];
 
@@ -527,6 +530,8 @@ function UserDashboard() {
     >
       {isNewsRoute ? (
         <UserNewsPage articleId={newsArticleId} />
+      ) : isWantedRoute ? (
+        <WantedPublicPage />
       ) : tab === "home" ? (
         <>
           <section className="page-title citizen-title">

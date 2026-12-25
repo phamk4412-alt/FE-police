@@ -21,6 +21,7 @@ export const sidebarGroups: Record<SidebarRole, SidebarGroup[]> = {
       { label: "Bảng điều khiển", to: ROLE_HOME_PATHS.user, icon: "chart" },
       { label: "Bản đồ", to: "/user/map", icon: "map" },
       { label: "Tin tức", to: "/user/news", icon: "file", includeChildren: true },
+      { label: "Truy nã", to: "/user/truy-na", icon: "shield" },
     ] },
     { label: "Hệ thống", items: [settings] },
   ],
