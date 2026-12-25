@@ -1,6 +1,6 @@
 import { useState } from "react";
 import AdminIcon from "../../../components/admin/AdminIcons";
-import type { IotAlert, IotCallOutcome } from "../../../types/incident";
+import { cleanIotAiText, type IotAlert, type IotCallOutcome } from "../../../types/incident";
 
 const outcomeLabels: Record<IotCallOutcome, string> = {
   no_answer: "Không nghe máy",
@@ -50,8 +50,7 @@ export default function IotAlertPanel({ alert, waiting, onCallAttempt }: {
 
       <div className="duty-iot-ai">
         <h4><AdminIcon name="star" /> AI phân tích ảnh</h4>
-        <p>{alert.aiSummary || "Chưa có mô tả."}</p>
-        {!alert.aiAvailable && <small>AI chưa chạy được, hãy tự xem ảnh trước khi gọi.</small>}
+        <p>{alert.aiAvailable ? cleanIotAiText(alert.aiSummary) || "Chưa có mô tả." : "AI chưa phân tích được ảnh này, hãy xem ảnh rồi gọi xác nhận."}</p>
       </div>
 
       <div className="duty-iot-contact">
