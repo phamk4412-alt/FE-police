@@ -52,3 +52,9 @@ export async function rotateIotDeviceKey(id: string) {
 export function deleteIotDevice(id: string) {
   return apiFetch<void>(`/api/admin/iot-devices/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
+
+/** Danh sách camera cho trang Giám sát IoT của Hỗ trợ (chỉ đọc, không có khóa). */
+export async function getSupportIotDevices() {
+  const items = await apiFetch<RawDevice[]>("/api/support/iot-devices");
+  return Array.isArray(items) ? items.map(toDevice) : [];
+}
