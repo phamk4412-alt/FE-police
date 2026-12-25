@@ -3,7 +3,7 @@ import AdminIcon, { type AdminIconName } from "../../../components/admin/AdminIc
 import { API_URL } from "../../../services/api";
 import IotAlertPanel from "./IotAlertPanel";
 import { isEmergencyIncident, sortByPriority } from "./emergency";
-import { getIotAlert, getPoliceAcceptance, getIncidentCategory, getIncidentCreatedAt, getIncidentDetail, getIncidentId, getIncidentImageUrls, getIncidentLocation, getIncidentPhone, getIncidentReporterName, getIncidentStatus, getIncidentCoordinates, type IncidentPhoto, type Incident, type IotCallOutcome } from "../../../types/incident";
+import { getIotAlert, getPoliceAcceptance, getSosIotCamera, getIncidentCategory, getIncidentCreatedAt, getIncidentDetail, getIncidentId, getIncidentImageUrls, getIncidentLocation, getIncidentPhone, getIncidentReporterName, getIncidentStatus, getIncidentCoordinates, type IncidentPhoto, type Incident, type IotCallOutcome } from "../../../types/incident";
 import "./supportDuty.css";
 import "./supportEmergency.css";
 
@@ -74,6 +74,7 @@ export default function DutyWorkspace({ incidents, selectedIncident, statusByInc
   const acceptance = selectedIncident ? getPoliceAcceptance(selectedIncident) : null;
   const coordinates = selectedIncident ? getIncidentCoordinates(selectedIncident) : null;
   const iotAlert = selectedIncident ? getIotAlert(selectedIncident) : null;
+  const sosCamera = selectedIncident ? getSosIotCamera(selectedIncident) : null;
   return <div className="duty-workspace">
     <aside className="duty-queue">
       <header><p className="eyebrow">Hàng đợi báo cáo</p><h3>Báo cáo mới nhất <span>{incidents.length}</span></h3></header>
@@ -103,6 +104,20 @@ export default function DutyWorkspace({ incidents, selectedIncident, statusByInc
           <Info icon="mapPin" title="Vị trí báo cáo"><p>{selectedIncident.address || getIncidentLocation(selectedIncident) || "Chưa có thông tin vị trí"}</p><span className="duty-gps">GPS: {coordinates ? `${coordinates[1].toFixed(6)}, ${coordinates[0].toFixed(6)}` : "Chưa có tọa độ"}</span></Info>
           <Info icon="clock" title="Thông tin thời gian"><dl className="duty-times"><div><dt>Thời gian chụp ảnh</dt><dd>Xem metadata của từng ảnh</dd></div><div><dt>Thời gian xảy ra sự cố</dt><dd>Chưa có dữ liệu</dd></div><div><dt>Hệ thống tiếp nhận</dt><dd>{dateText(getIncidentCreatedAt(selectedIncident))}</dd></div></dl></Info>
           <Info icon="police" title="Police tiếp nhận vụ việc">{acceptance ? <><strong>{acceptance.Name}</strong><p>{acceptance.Username || acceptance.PoliceId}</p><p>Tiếp nhận lúc: {dateText(acceptance.AcceptedAt || "")}</p><span className="duty-gps">Đã tiếp nhận</span></> : <p>Chưa có Police tiếp nhận</p>}</Info>
+          {selectedIncident && isEmergencyIncident(selectedIncident) && (
+            <Info icon="camera" title="Camera IoT gần nhất">
+              {sosCamera ? <>
+                <strong>{sosCamera.deviceName}</strong>
+                <p>{sosCamera.address || "Đang hoạt động"} ({sosCamera.distanceKm < 1 ? `${Math.round(sosCamera.distanceKm * 1000)} m` : `${sosCamera.distanceKm} km`})</p>
+                <span className="duty-gps">GPS: {sosCamera.latitude.toFixed(6)}, {sosCamera.longitude.toFixed(6)}</span>
+                {sosCamera.latestImageUrl && (
+                  <button type="button" className="sos-cam-toggle" onClick={() => setPreview(imageUrl(sosCamera.latestImageUrl!))}>
+                    <AdminIcon name="image" />Xem ảnh Camera IoT
+                  </button>
+                )}
+              </> : <p>Chưa có Camera IoT gần vị trí này</p>}
+            </Info>
+          )}
           <Info icon="file" title="Mô tả hiện trường"><p className="duty-description">{getIncidentDetail(selectedIncident) || "Chưa có mô tả hiện trường."}</p></Info>
           {!iotAlert && <div className="duty-ai"><h4><AdminIcon name="star" />Nhận diện AI</h4><span>Chưa có kết quả nhận diện</span><p>Chưa có dữ liệu nhận diện trong báo cáo hiện tại.</p></div>}
         </div>

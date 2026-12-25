@@ -19,6 +19,10 @@
 .sos-alert-info dd { margin:0; font-weight:600; font-size:14px; word-break:break-word; }
 .sos-alert-info dd small { display:block; margin-top:4px; color:var(--muted, #9aa6b2); font-weight:400; font-size:11px; }
 .sos-alert-error { margin:0 20px 12px; padding:10px 12px; border-radius:10px; background:#ff385c1f; color:#ff8fa3; font-size:13px; }
+.sos-cam-empty { color:var(--muted, #9aa6b2); font-weight:400; }
+.sos-cam-toggle { display:inline-flex; align-items:center; gap:6px; margin-top:8px; padding:6px 10px; border:1px solid #ff385c66; border-radius:8px; background:#ff385c1a; color:#ff8fa3; font-size:12px; font-weight:600; cursor:pointer; }
+.sos-cam-toggle svg { width:14px; height:14px; }
+.sos-cam-img { display:block; width:100%; max-height:200px; object-fit:cover; margin-top:8px; border-radius:8px; border:1px solid #24313d; }
 .sos-alert-actions { display:flex; justify-content:flex-end; gap:10px; padding:14px 20px 20px; border-top:1px solid #24313d; }
 .sos-alert-actions .btn { display:inline-flex; align-items:center; gap:6px; }
 .sos-alert-actions .btn svg { width:16px; height:16px; }

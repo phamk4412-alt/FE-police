@@ -10,12 +10,26 @@ export interface IotAlert {
   deviceId: string; deviceName: string; contactName: string; contactPhone: string;
   aiSummary: string; aiAvailable: boolean; maxAttempts: number; callAttempts: IotCallAttempt[];
 }
+export interface SosIotCamera {
+  deviceId: string;
+  deviceName: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  distanceKm: number;
+  isActive: boolean;
+  lastSeenAt?: string | null;
+  latestImageUrl?: string | null;
+}
 export function getIotAlert(incident: Incident) { return incident.iot || null; }
+export function getSosIotCamera(incident: Incident) { return incident.sosCamera || incident.SosCamera || null; }
 
 export interface Incident {
   publicCompletedAt?: string | null;
   publicPublishedAt?: string | null;
   iot?: IotAlert | null;
+  sosCamera?: SosIotCamera | null;
+  SosCamera?: SosIotCamera | null;
   source?: string;
   PoliceAcceptance?: PoliceAcceptance | null;
   policeAcceptance?: PoliceAcceptance | null;
