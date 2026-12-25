@@ -126,6 +126,25 @@ export default function PursuitCenter({ role }: { role: "admin" | "support" }) {
     finally { setBusy(false); }
   }
 
+  // Xac nhan tin: tin co gan doi tuong (vd camera nhan dien mat) vao vu dang mo cua doi tuong do,
+  // chua co vu thi tu mo vu moi, de diem camera chup thay thanh diem dau cua duong chay.
+  async function confirmSighting(s: Sighting) {
+    let caseId = s.CaseId ?? (s.WantedPersonId ? cases.find((c) => c.WantedPersonId === s.WantedPersonId)?.Id : undefined) ?? undefined;
+    if (!caseId && s.WantedPersonId) {
+      const person = wanted.find((w) => w.Id === s.WantedPersonId);
+      const created = await createPursuit({
+        WantedPersonId: s.WantedPersonId,
+        Title: person ? `Truy bắt ${person.FullName}` : undefined,
+        Description: s.Mode === "face" ? `Mở từ tin camera nhận diện mặt lúc ${time(s.CreatedAt)}.` : undefined,
+      });
+      caseId = created.Id;
+    }
+    caseId ??= pursuit?.Id;
+    if (!caseId) throw new Error("Chưa có vụ truy bắt nào đang mở để gắn tin này.");
+    await reviewSighting(s.Id, "confirmed", caseId);
+    setSelectedId(caseId);
+  }
+
   const confirmed = pursuit?.Sightings.filter((s) => s.Status === "confirmed") ?? [];
   const stats = [
     { icon: "flame" as const, label: "Vụ đang truy bắt", note: "Đang mở", tone: "red" as const, value: cases.length },
@@ -227,8 +246,8 @@ export default function PursuitCenter({ role }: { role: "admin" | "support" }) {
                       <small>{s.ReporterName} · {s.Direction || compassLabel(s.HeadingDegrees) || "chưa rõ hướng"}{s.AccuracyMeters ? ` · ±${Math.round(s.AccuracyMeters)}m` : ""}</small>
                       {s.Note ? <small>{s.Note}</small> : null}
                       <div className="pursuit-actions">
-                        <button type="button" className="pursuit-btn primary" disabled={busy || !pursuit}
-                          onClick={() => act(() => reviewSighting(s.Id, "confirmed", s.CaseId ?? pursuit?.Id), "Đã xác nhận, đường chạy đã cập nhật.")}>Xác nhận</button>
+                        <button type="button" className="pursuit-btn primary" disabled={busy || (!pursuit && !s.WantedPersonId)}
+                          onClick={() => act(() => confirmSighting(s), "Đã xác nhận, đường chạy đã cập nhật.")}>Xác nhận</button>
                         <button type="button" className="pursuit-btn" disabled={busy}
                           onClick={() => act(() => reviewSighting(s.Id, "rejected"), "Đã loại tin.")}>Loại</button>
                       </div>
