@@ -35,6 +35,18 @@ export async function createPoliceReport(data: FormData): Promise<Incident> {
   } finally { window.clearTimeout(timeout); }
 }
 
+export interface PoliceSosAlert {
+  Incident: Incident;
+  DistanceKm?: number | null;
+  Assignment: "nearest" | "broadcast";
+  IotCamera?: Incident["SosCamera"];
+}
+
+export async function getAssignedPoliceSosAlerts(signal?: AbortSignal): Promise<PoliceSosAlert[]> {
+  const result = await apiFetch<PoliceSosAlert[]>("/api/police/sos/assigned", { cache: "no-store", signal });
+  return Array.isArray(result) ? result : [];
+}
+
 export function acceptPoliceReport(id: string) {
   return apiFetch<Incident>(`/api/police/cases/${encodeURIComponent(id)}/accept`, { method: "POST" });
 }

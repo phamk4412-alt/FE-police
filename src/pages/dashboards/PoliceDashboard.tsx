@@ -7,9 +7,11 @@ import { useAuth } from "../../auth/AuthContext";
 import AdminIcon from "../../components/admin/AdminIcons";
 import DashboardLayout from "../../components/layout/DashboardLayout";
 import MapView from "../../components/map/MapView";
-import { getPoliceIncidents, acceptPoliceReport } from "../../services/policeService";
+import { getPoliceIncidents, acceptPoliceReport, getAssignedPoliceSosAlerts, type PoliceSosAlert } from "../../services/policeService";
 import type { Incident } from "../../types/incident";
 import { getIncidentCoordinates, getIncidentCreatedAt, getIncidentId, getIncidentLocation, getIncidentStatus, getIncidentTitle } from "../../types/incident";
+import EmergencyAlert from "./support/EmergencyAlert";
+import { primeEmergencySound } from "./support/emergencySound";
 import PoliceIncidentDialog from "./police/PoliceIncidentDialog";
 import PoliceReportDialog from "./police/PoliceReportDialog";
 import PoliceShiftPanel from "./police/PoliceShiftPanel";
@@ -26,6 +28,8 @@ function PoliceDashboard() {
   const location = useLocation();
   const navigate = useNavigate();
   const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [sosAlerts, setSosAlerts] = useState<PoliceSosAlert[]>([]);
+  const [dismissedSosIds, setDismissedSosIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -64,9 +68,13 @@ function PoliceDashboard() {
     const controller = new AbortController();
     requestRef.current = controller;
     try {
-      const items = await getPoliceIncidents(controller.signal);
+      const [items, assignedSos] = await Promise.all([
+        getPoliceIncidents(controller.signal),
+        getAssignedPoliceSosAlerts(controller.signal).catch(() => [] as PoliceSosAlert[]),
+      ]);
       if (controller.signal.aborted) return;
       setIncidents(items);
+      setSosAlerts(assignedSos);
       setError("");
     } catch (error) {
       if (!controller.signal.aborted) setError(error instanceof Error ? error.message : "Không tải được danh sách vụ việc.");
@@ -79,8 +87,9 @@ function PoliceDashboard() {
   }, []);
 
   useEffect(() => {
+    primeEmergencySound();
     const initialLoad = window.setTimeout(() => void loadIncidents(), 0);
-    const interval = window.setInterval(() => void loadIncidents(true), 10000);
+    const interval = window.setInterval(() => void loadIncidents(true), 5000);
     const stopRealtime = watchPoliceReports(() => void loadIncidents());
     return () => { stopRealtime(); window.clearTimeout(initialLoad); window.clearInterval(interval); requestRef.current?.abort(); };
   }, [loadIncidents]);
@@ -118,6 +127,35 @@ function PoliceDashboard() {
     }
   }
   const currentDetail = detail ? incidents.find((item) => getIncidentId(item) === getIncidentId(detail)) || detail : null;
+
+  const pendingSosAlerts = useMemo(
+    () => sosAlerts.filter((entry) => !dismissedSosIds.includes(getIncidentId(entry.Incident))),
+    [sosAlerts, dismissedSosIds],
+  );
+  const activeSosEntry = pendingSosAlerts[0] || null;
+  const activeSosIncident = useMemo<Incident | null>(() => {
+    if (!activeSosEntry) return null;
+    return activeSosEntry.IotCamera && !activeSosEntry.Incident.SosCamera && !activeSosEntry.Incident.sosCamera
+      ? { ...activeSosEntry.Incident, SosCamera: activeSosEntry.IotCamera, sosCamera: activeSosEntry.IotCamera }
+      : activeSosEntry.Incident;
+  }, [activeSosEntry]);
+
+  function dismissSosAlert(id: string) {
+    setDismissedSosIds((current) => (current.includes(id) ? current : [...current, id]));
+  }
+
+  async function handleAcceptSosAlert(incident: Incident) {
+    const id = getIncidentId(incident);
+    const updated = await acceptPoliceReport(id);
+    dismissSosAlert(id);
+    setSosAlerts((current) => current.filter((entry) => getIncidentId(entry.Incident) !== id));
+    setIncidents((items) => items.some((item) => getIncidentId(item) === id)
+      ? items.map((item) => getIncidentId(item) === id ? updated : item)
+      : [updated, ...items]);
+    setNotice("Đã tiếp nhận vụ việc khẩn cấp (SOS).");
+    setDetail(updated);
+    void loadIncidents();
+  }
 
   function showOnMap(incident: Incident) {
     if (!validPoliceCoordinates(getIncidentCoordinates(incident))) return;
@@ -157,6 +195,21 @@ function PoliceDashboard() {
     </>}
     {detail ? <PoliceIncidentDialog key={getIncidentId(detail)} incident={currentDetail!} accepting={!!accepting[getIncidentId(detail)]} onAccept={() => void acceptReport(currentDetail!)} initiallyOpenPhotos={openPhotos} onClose={() => setDetail(null)} onShowMap={showOnMap} /> : null}
     {showReport ? <PoliceReportDialog onClose={() => setShowReport(false)} onCreated={(incident) => { setIncidents((items) => [incident, ...items.filter((item) => getIncidentId(item) !== getIncidentId(incident))]); setNotice("Đã tạo báo cáo hiện trường thành công."); setShowReport(false); }} /> : null}
+    {activeSosIncident ? (
+      <EmergencyAlert
+        key={getIncidentId(activeSosIncident)}
+        incident={activeSosIncident}
+        remaining={Math.max(0, pendingSosAlerts.length - 1)}
+        onView={() => {
+          const id = getIncidentId(activeSosIncident);
+          dismissSosAlert(id);
+          setOpenPhotos(false);
+          setDetail(activeSosIncident);
+        }}
+        onAccept={() => handleAcceptSosAlert(activeSosIncident)}
+        onClose={() => dismissSosAlert(getIncidentId(activeSosIncident))}
+      />
+    ) : null}
   </div></DashboardLayout>;
 }
 
