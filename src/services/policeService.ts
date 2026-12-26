@@ -50,3 +50,13 @@ export async function getAssignedPoliceSosAlerts(signal?: AbortSignal): Promise<
 export function acceptPoliceReport(id: string) {
   return apiFetch<Incident>(`/api/police/cases/${encodeURIComponent(id)}/accept`, { method: "POST" });
 }
+
+export async function completePoliceReport(id: string): Promise<Incident> {
+  const result = await apiFetch<{ Incident?: Incident; incident?: Incident }>(
+    `/api/police/cases/${encodeURIComponent(id)}/status`,
+    { method: "PATCH", body: JSON.stringify({ Status: "Da xu ly" }) },
+  );
+  const updated = result?.Incident ?? result?.incident;
+  if (!updated) throw new Error("Máy chủ chưa trả về trạng thái hoàn thành.");
+  return updated;
+}
