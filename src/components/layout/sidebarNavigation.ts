@@ -13,8 +13,6 @@ type SidebarItem = {
 
 type SidebarGroup = { label: string; items: SidebarItem[] };
 
-const settings = { label: "Cài đặt", to: "#settings", icon: "settings" } as const;
-
 export const sidebarGroups: Record<SidebarRole, SidebarGroup[]> = {
   user: [
     { label: "Dịch vụ", items: [
@@ -23,7 +21,6 @@ export const sidebarGroups: Record<SidebarRole, SidebarGroup[]> = {
       { label: "Tin tức", to: "/user/news", icon: "file", includeChildren: true },
       { label: "Truy nã", to: "/user/truy-na", icon: "shield" },
     ] },
-    { label: "Hệ thống", items: [settings] },
   ],
   support: [
     { label: "Điều hành", items: [
@@ -37,7 +34,6 @@ export const sidebarGroups: Record<SidebarRole, SidebarGroup[]> = {
       { label: "Duyệt vụ việc", to: SUPPORT_TAB_PATHS.review, icon: "review" },
       { label: "Tin tức", to: SUPPORT_TAB_PATHS.news, icon: "file", includeChildren: true },
     ] },
-    { label: "Hệ thống", items: [settings] },
   ],
   police: [
     { label: "Điều hành", items: [
@@ -45,7 +41,6 @@ export const sidebarGroups: Record<SidebarRole, SidebarGroup[]> = {
       { label: "Bản đồ", to: "#map", icon: "map" },
       { label: "Báo cáo / Vụ việc", to: "#incidents", icon: "review" },
     ] },
-    { label: "Hệ thống", items: [settings] },
   ],
 };
 

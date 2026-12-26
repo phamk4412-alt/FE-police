@@ -33,7 +33,6 @@ function Sidebar({ drawerRef, isCollapsed, onNavigate, onToggle, role }: Sidebar
     { id: "statistics", href: "#statistics", icon: "activity", label: "Thống kê" },
     { id: "accounts", href: "#accounts", icon: "users", label: "Quản lý tài khoản" },
     { id: "activity-log", href: "#activity-log", icon: "clock", label: "Nhật ký hoạt động" },
-    { id: "settings", href: "#settings", icon: "settings", label: "Cài đặt" },
   ] as const;
 
   function handleLogout() {
