@@ -230,7 +230,9 @@ function PoliceMascot() {
     window.clearTimeout(moodTimer.current);
     window.clearTimeout(bubbleTimer.current);
     moodTimer.current = window.setTimeout(() => setMood("idle"), 1400);
-    bubbleTimer.current = window.setTimeout(() => setMessage(null), 7000);
+    // On phones the bubble sits over the content, so it goes away sooner.
+    const bubbleMs = window.matchMedia("(max-width: 640px)").matches ? 4000 : 7000;
+    bubbleTimer.current = window.setTimeout(() => setMessage(null), bubbleMs);
   }, []);
 
   // Greet with the first tip whenever the page changes.
