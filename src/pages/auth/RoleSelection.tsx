@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import AdminIcon, { type AdminIconName } from "../../components/admin/AdminIcons";
@@ -20,6 +20,16 @@ function RoleSelection() {
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [pendingRole, setPendingRole] = useState<UserRole | null>(null);
+  const autoSelected = useRef(false);
+  const onlyRole = user?.roles.length === 1 ? user.roles[0] : null;
+
+  // Tài khoản chỉ có một vai trò thì vào thẳng, không bắt chọn lại mỗi lần.
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !onlyRole || autoSelected.current) return;
+    autoSelected.current = true;
+    void handleSelect(onlyRole);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoaded, isSignedIn, onlyRole]);
 
   if (!isLoaded) {
     return <main className="auth-loading">Đang tải...</main>;
