@@ -72,6 +72,18 @@ export function declinePolicePriority(id: string) {
   return apiFetch<DeclinePriorityResult>(`/api/police/cases/${encodeURIComponent(id)}/decline-priority`, { method: "POST" });
 }
 
+export function updateMyPoliceLocation(latitude: number, longitude: number, status?: string, displayName?: string) {
+  return apiFetch("/api/police/me/location", {
+    method: "POST",
+    body: JSON.stringify({
+      Latitude: latitude,
+      Longitude: longitude,
+      Status: status || "Đang trong ca",
+      DisplayName: displayName || undefined,
+    }),
+  });
+}
+
 export async function completePoliceReport(id: string): Promise<Incident> {
   const result = await apiFetch<{ Incident?: Incident; incident?: Incident }>(
     `/api/police/cases/${encodeURIComponent(id)}/status`,

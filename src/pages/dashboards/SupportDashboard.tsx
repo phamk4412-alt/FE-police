@@ -143,15 +143,10 @@ function SupportDashboard() {
     setDismissedSosIds((current) => (current.includes(id) ? current : [...current, id]));
   }
 
-  async function handleAcceptSosAlert(incident: Incident) {
+  async function handleOpenSosForDispatch(incident: Incident) {
     const id = getIncidentId(incident);
-    await updateSupportIncidentStatus(id, "Đã tiếp nhận");
     dismissSosAlert(id);
     setSelectedIncidentId(id);
-    const items = sortByPriority(await getSupportIncidents());
-    setIncidents(items);
-    setStatusByIncident({});
-    saveSupportCases(items);
   }
 
   function handleStatusAction(action: string) {
@@ -236,12 +231,8 @@ function SupportDashboard() {
           key={getIncidentId(activeSosAlert)}
           incident={activeSosAlert}
           remaining={Math.max(0, pendingSosAlerts.length - 1)}
-          onView={() => {
-            const id = getIncidentId(activeSosAlert);
-            dismissSosAlert(id);
-            setSelectedIncidentId(id);
-          }}
-          onAccept={() => handleAcceptSosAlert(activeSosAlert)}
+          acceptLabel="Xem chi tiết & điều phối"
+          onAccept={() => handleOpenSosForDispatch(activeSosAlert)}
           onClose={() => dismissSosAlert(getIncidentId(activeSosAlert))}
         />
       )}

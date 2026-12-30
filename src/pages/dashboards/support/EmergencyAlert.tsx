@@ -6,6 +6,10 @@ import { usePriorityCountdown } from "../police/usePriorityCountdown";
 import { startEmergencyAlarmLoop } from "./emergencySound";
 import "./supportEmergency.css";
 
+function formatDistanceFromMe(km: number) {
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(2)} km`;
+}
+
 const imageUrl = (url: string) => /^(https?:|data:|blob:)/i.test(url) ? url : `${API_URL}${url.startsWith("/") ? "" : "/"}${url}`;
 
 const timeText = (value: string) => Number.isFinite(Date.parse(value))
@@ -19,6 +23,8 @@ export default function EmergencyAlert({
   title = "Người dân cần hỗ trợ - Khẩn cấp",
   eyebrow,
   acceptLabel = "Tiếp nhận xử lý",
+  showDistanceFromMe = false,
+  distanceKm = null,
   onView,
   onAccept,
   onDecline,
@@ -29,7 +35,9 @@ export default function EmergencyAlert({
   title?: string;
   eyebrow?: string;
   acceptLabel?: string;
-  onView: () => void;
+  showDistanceFromMe?: boolean;
+  distanceKm?: number | null;
+  onView?: () => void;
   onAccept: () => Promise<void>;
   onDecline?: () => Promise<void>;
   onClose: () => void;
@@ -103,6 +111,16 @@ export default function EmergencyAlert({
     <dl className="sos-alert-info">
       <div><dt><AdminIcon name="user" />Tên người dân</dt><dd>{getIncidentReporterName(incident) || "Chưa có thông tin"}</dd></div>
       <div><dt><AdminIcon name="mapPin" />Địa chỉ</dt><dd>{address || "Chưa có địa chỉ"}{coordinates && <small>GPS: {coordinates[1].toFixed(6)}, {coordinates[0].toFixed(6)}</small>}</dd></div>
+      {showDistanceFromMe && (
+        <div>
+          <dt><AdminIcon name="map" />Khoảng cách từ bạn</dt>
+          <dd>
+            {distanceKm !== null && Number.isFinite(distanceKm)
+              ? `${formatDistanceFromMe(distanceKm)}${incident.isPriorityForMe || countdown.isPriorityActive ? " · Bạn đang ở gần nhất" : ""}`
+              : "Chưa có GPS của bạn"}
+          </dd>
+        </div>
+      )}
       <div><dt><AdminIcon name="clock" />Thời gian</dt><dd>{timeText(getIncidentCreatedAt(incident))}</dd></div>
       <div>
         <dt><AdminIcon name="camera" />Camera IoT</dt>
@@ -123,7 +141,7 @@ export default function EmergencyAlert({
     </dl>
     {error && <p className="sos-alert-error" role="alert">{error}</p>}
     <footer className="sos-alert-actions">
-      <button type="button" className="btn btn-secondary" disabled={busy !== null} onClick={onView}><AdminIcon name="search" />Xem chi tiết</button>
+      {onView && <button type="button" className="btn btn-secondary" disabled={busy !== null} onClick={onView}><AdminIcon name="search" />Xem chi tiết</button>}
       {onDecline && countdown.isPriorityActive && (
         <button type="button" className="btn btn-secondary sos-decline-btn" disabled={busy !== null} onClick={() => void decline()}>
           <AdminIcon name="close" />{busy === "decline" ? "Đang từ chối…" : "Từ chối / Bận"}

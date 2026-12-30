@@ -1,6 +1,6 @@
 import { watchPoliceReports } from "../../services/supportRealtime";
 import PoliceCaseCard from "./police/PoliceCaseCard";
-import { rankPoliceReports, usablePolicePosition, validPoliceCoordinates, type PolicePosition } from "./police/policeDistance";
+import { policeDistance, rankPoliceReports, usablePolicePosition, validPoliceCoordinates, type PolicePosition } from "./police/policeDistance";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
@@ -30,6 +30,7 @@ function PoliceDashboard() {
   const navigate = useNavigate();
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [sosAlerts, setSosAlerts] = useState<PoliceSosAlert[]>([]);
+  const [assignedDistances, setAssignedDistances] = useState<Record<string, number>>({});
   const [dismissedSosIds, setDismissedSosIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -56,6 +57,7 @@ function PoliceDashboard() {
   const [notice, setNotice] = useState("");
   const [mapTarget, setMapTarget] = useState<Incident | null>(null);
   const requestRef = useRef<AbortController | null>(null);
+  const queuedRefreshRef = useRef(false);
   const mapArea = useRef<HTMLElement | null>(null);
   const view = !location.hash && location.state?.policeView === "history" ? "history" : "dashboard";
 
@@ -68,27 +70,32 @@ function PoliceDashboard() {
   }
 
   const loadIncidents = useCallback(async (background = false) => {
-    if (background && requestRef.current) return;
-    requestRef.current?.abort();
-    const controller = new AbortController();
-    requestRef.current = controller;
-    try {
-      const [items, assignedSos] = await Promise.all([
-        getPoliceIncidents(controller.signal),
-        getAssignedPoliceSosAlerts(controller.signal).catch(() => [] as PoliceSosAlert[]),
-      ]);
-      if (controller.signal.aborted) return;
-      setIncidents(items);
-      setSosAlerts(assignedSos);
-      setError("");
-    } catch (error) {
-      if (!controller.signal.aborted) setError(error instanceof Error ? error.message : "Không tải được danh sách vụ việc.");
-    } finally {
-      if (requestRef.current === controller) {
-        requestRef.current = null;
-        setIsLoading(false);
-      }
+    if (requestRef.current) {
+      if (!background) queuedRefreshRef.current = true;
+      return;
     }
+    do {
+      queuedRefreshRef.current = false;
+      const controller = new AbortController();
+      requestRef.current = controller;
+      try {
+        const [items, assignedSos] = await Promise.all([
+          getPoliceIncidents(controller.signal),
+          getAssignedPoliceSosAlerts(controller.signal).catch(() => [] as PoliceSosAlert[]),
+        ]);
+        if (controller.signal.aborted) return;
+        setIncidents(items);
+        setSosAlerts(assignedSos);
+        setError("");
+      } catch (error) {
+        if (!controller.signal.aborted) setError(error instanceof Error ? error.message : "Không tải được danh sách vụ việc.");
+      } finally {
+        if (requestRef.current === controller) {
+          requestRef.current = null;
+          setIsLoading(false);
+        }
+      }
+    } while (queuedRefreshRef.current);
   }, []);
 
   useEffect(() => {
@@ -104,7 +111,37 @@ function PoliceDashboard() {
           const incoming = data.incident as Incident;
           const incomingId = getIncidentId(incoming);
           if (incomingId) {
-            setIncidents((current) => [incoming, ...current.filter((item) => getIncidentId(item) !== incomingId)]);
+            const dist = typeof data.distanceKm === "number" && Number.isFinite(data.distanceKm) ? (data.distanceKm as number) : null;
+            if (dist !== null) {
+              setAssignedDistances((current) => ({ ...current, [incomingId]: dist }));
+            }
+            const enriched: Incident = {
+              ...incoming,
+              dispatchPhase: typeof data.phase === "string" ? data.phase : incoming.dispatchPhase ?? "primary_exclusive",
+              isPriorityForMe: typeof data.isPriorityForMe === "boolean" ? data.isPriorityForMe : incoming.isPriorityForMe ?? true,
+              priorityExpiresAt: typeof data.priorityExpiresAt === "string" ? data.priorityExpiresAt : incoming.priorityExpiresAt,
+              dispatchWindowExpiresAt: typeof data.dispatchWindowExpiresAt === "string" ? data.dispatchWindowExpiresAt : incoming.dispatchWindowExpiresAt,
+              serverNow: typeof data.serverNow === "string" ? data.serverNow : incoming.serverNow,
+              declinedByMe: false,
+            };
+            setIncidents((current) => [enriched, ...current.filter((item) => getIncidentId(item) !== incomingId)]);
+            if (isEmergencyIncident(enriched)) {
+              setSosAlerts((current) => [
+                {
+                  Incident: enriched,
+                  DistanceKm: dist,
+                  Assignment: "nearest",
+                  IotCamera: enriched.SosCamera ?? enriched.sosCamera ?? null,
+                  dispatchPhase: enriched.dispatchPhase,
+                  isPriorityForMe: true,
+                  priorityExpiresAt: enriched.priorityExpiresAt,
+                  dispatchWindowExpiresAt: enriched.dispatchWindowExpiresAt,
+                  serverNow: enriched.serverNow,
+                  declinedByMe: false,
+                },
+                ...current.filter((entry) => getIncidentId(entry.Incident) !== incomingId),
+              ]);
+            }
           }
         } else if (eventName === "PriorityDispatchClosed") {
           const closedId = typeof data.incidentId === "string" ? data.incidentId : "";
@@ -250,6 +287,22 @@ function PoliceDashboard() {
   }, [sosAlerts, incidents, dismissedSosIds]);
 
   const activeSosIncident = alertQueue[0] || null;
+  const activeSosDistanceKm = useMemo<number | null>(() => {
+    if (!activeSosIncident) return null;
+    const id = getIncidentId(activeSosIncident);
+    if (typeof assignedDistances[id] === "number" && Number.isFinite(assignedDistances[id])) {
+      return assignedDistances[id];
+    }
+    const sosEntry = sosAlerts.find((entry) => getIncidentId(entry.Incident) === id);
+    if (typeof sosEntry?.DistanceKm === "number" && Number.isFinite(sosEntry.DistanceKm)) {
+      return sosEntry.DistanceKm;
+    }
+    if (policePosition && validPoliceCoordinates(policePosition.coordinates)) {
+      const meters = policeDistance(policePosition.coordinates, getIncidentCoordinates(activeSosIncident));
+      if (meters !== null && Number.isFinite(meters)) return meters / 1000;
+    }
+    return null;
+  }, [activeSosIncident, assignedDistances, sosAlerts, policePosition]);
 
   function dismissSosAlert(id: string) {
     setDismissedSosIds((current) => (current.includes(id) ? current : [...current, id]));
@@ -316,6 +369,8 @@ function PoliceDashboard() {
           ? `SOS · Lắc điện thoại 3 lần${alertQueue.length > 1 ? ` · còn ${alertQueue.length - 1} cảnh báo khác` : ""}`
           : `Báo cáo Người dân · ${activeSosIncident.Category || "Sự cố mới"}${alertQueue.length > 1 ? ` · còn ${alertQueue.length - 1} vụ khác` : ""}`}
         acceptLabel="Nhận vụ"
+        showDistanceFromMe
+        distanceKm={activeSosDistanceKm}
         onView={() => {
           const id = getIncidentId(activeSosIncident);
           dismissSosAlert(id);

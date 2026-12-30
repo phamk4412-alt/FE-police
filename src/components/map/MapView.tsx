@@ -1470,9 +1470,9 @@ function MapView({
     }
 
     navigator.geolocation.getCurrentPosition(sendPosition, () => undefined, {
-      enableHighAccuracy: true,
-      maximumAge: 10000,
-      timeout: 10000,
+      enableHighAccuracy: false,
+      maximumAge: 60000,
+      timeout: 8000,
     });
 
     const watchId = navigator.geolocation.watchPosition(sendPosition, () => undefined, {

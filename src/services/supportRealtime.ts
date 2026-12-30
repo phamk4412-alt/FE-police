@@ -11,6 +11,12 @@ function watchIncidentFeed(
 ) {
   let disposed = false;
   let retry: ReturnType<typeof setTimeout> | undefined;
+  let refreshDebounce: ReturnType<typeof setTimeout> | undefined;
+  const scheduleRefresh = () => {
+    if (disposed) return;
+    clearTimeout(refreshDebounce);
+    refreshDebounce = setTimeout(() => { if (!disposed) refresh(); }, 80);
+  };
   const connection = new HubConnectionBuilder()
     .withUrl(`${API_URL}/hubs/incidents`, { accessTokenFactory: () => getAuthToken() || "" })
     .withAutomaticReconnect().configureLogging(LogLevel.Error).build();
@@ -18,23 +24,23 @@ function watchIncidentFeed(
     connection.on(event, (payload?: unknown) => {
       if (disposed) return;
       onEvent?.(event, payload);
-      refresh();
+      scheduleRefresh();
     });
   }
-  connection.onreconnected(refresh);
+  connection.onreconnected(scheduleRefresh);
   async function start() {
     if (disposed) return;
-    try { await connection.start(); if (!disposed) refresh(); }
-    catch { if (!disposed) retry = setTimeout(() => void start(), 5000); }
+    try { await connection.start(); if (!disposed) scheduleRefresh(); }
+    catch { if (!disposed) retry = setTimeout(() => void start(), 3000); }
   }
-  connection.onclose(() => { if (!disposed) retry = setTimeout(() => void start(), 5000); });
+  connection.onclose(() => { if (!disposed) retry = setTimeout(() => void start(), 3000); });
   void start();
   // Also catch up while the realtime transport is unavailable and on tab resume.
   const fallback = fallbackInterval ? setInterval(refresh, fallbackInterval) : undefined;
-  const visible = () => { if (document.visibilityState === "visible") refresh(); };
+  const visible = () => { if (document.visibilityState === "visible") scheduleRefresh(); };
   document.addEventListener("visibilitychange", visible);
-  window.addEventListener("online", refresh);
-  return () => { disposed = true; clearTimeout(retry); clearInterval(fallback); document.removeEventListener("visibilitychange", visible); window.removeEventListener("online", refresh); void connection.stop(); };
+  window.addEventListener("online", scheduleRefresh);
+  return () => { disposed = true; clearTimeout(retry); clearTimeout(refreshDebounce); clearInterval(fallback); document.removeEventListener("visibilitychange", visible); window.removeEventListener("online", scheduleRefresh); void connection.stop(); };
 }
 
 export function watchSupportReports(refresh: () => void) { return watchIncidentFeed(refresh, ["SupportReportsChanged"], 30000); }
