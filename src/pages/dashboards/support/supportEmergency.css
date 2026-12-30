@@ -45,3 +45,10 @@
 @keyframes sos-row-in { from { opacity:0; transform:translateX(-6px); } }
 @media (max-width:560px) { .sos-alert-info > div { grid-template-columns:1fr; gap:4px; } .sos-alert-actions { flex-direction:column-reverse; } .sos-alert-actions .btn { justify-content:center; } }
 @media (prefers-reduced-motion:reduce) { .sos-alert, .sos-alert-glow, .sos-alert-icon::after, .duty-report-row.is-emergency, .duty-report-id em.duty-sos-tag { animation:none; } }
+
+.sos-priority-bar { display:inline-flex; align-items:center; gap:8px; margin-top:8px; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+.sos-priority-bar.is-exclusive { background:#ff385c26; border:1px solid #ff385c88; color:#ff8fa3; }
+.sos-priority-bar.is-expanded { background:#f59e0b22; border:1px solid #f59e0b66; color:#fcd34d; }
+.sos-priority-bar strong { font-variant-numeric:tabular-nums; color:#fff; }
+.sos-decline-btn { border-color:#ff385c55; color:#ff8fa3; }
+.sos-decline-btn:hover:not(:disabled) { background:#ff385c1f; color:#fff; }

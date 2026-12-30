@@ -40,6 +40,23 @@ export interface PoliceSosAlert {
   DistanceKm?: number | null;
   Assignment: "nearest" | "broadcast";
   IotCamera?: Incident["SosCamera"];
+  dispatchPhase?: string | null;
+  isPriorityForMe?: boolean | null;
+  priorityExpiresAt?: string | null;
+  dispatchWindowExpiresAt?: string | null;
+  serverNow?: string | null;
+  declinedByMe?: boolean | null;
+}
+
+export interface DeclinePriorityResult {
+  incidentId: string;
+  dispatchPhase: string;
+  isPriorityForMe: boolean;
+  priorityExpiresAt?: string | null;
+  dispatchWindowExpiresAt?: string | null;
+  serverNow: string;
+  declinedByMe: boolean;
+  message: string;
 }
 
 export async function getAssignedPoliceSosAlerts(signal?: AbortSignal): Promise<PoliceSosAlert[]> {
@@ -49,6 +66,10 @@ export async function getAssignedPoliceSosAlerts(signal?: AbortSignal): Promise<
 
 export function acceptPoliceReport(id: string) {
   return apiFetch<Incident>(`/api/police/cases/${encodeURIComponent(id)}/accept`, { method: "POST" });
+}
+
+export function declinePolicePriority(id: string) {
+  return apiFetch<DeclinePriorityResult>(`/api/police/cases/${encodeURIComponent(id)}/decline-priority`, { method: "POST" });
 }
 
 export async function completePoliceReport(id: string): Promise<Incident> {

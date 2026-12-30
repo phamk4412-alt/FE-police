@@ -30,6 +30,12 @@ export interface Incident {
   iot?: IotAlert | null;
   sosCamera?: SosIotCamera | null;
   SosCamera?: SosIotCamera | null;
+  dispatchPhase?: string | null;
+  isPriorityForMe?: boolean | null;
+  priorityExpiresAt?: string | null;
+  dispatchWindowExpiresAt?: string | null;
+  serverNow?: string | null;
+  declinedByMe?: boolean | null;
   source?: string;
   PoliceAcceptance?: PoliceAcceptance | null;
   policeAcceptance?: PoliceAcceptance | null;

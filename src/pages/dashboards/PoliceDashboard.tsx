@@ -7,10 +7,11 @@ import { useAuth } from "../../auth/AuthContext";
 import AdminIcon from "../../components/admin/AdminIcons";
 import DashboardLayout from "../../components/layout/DashboardLayout";
 import MapView from "../../components/map/MapView";
-import { getPoliceIncidents, acceptPoliceReport, completePoliceReport, getAssignedPoliceSosAlerts, type PoliceSosAlert } from "../../services/policeService";
+import { getPoliceIncidents, acceptPoliceReport, completePoliceReport, declinePolicePriority, getAssignedPoliceSosAlerts, type PoliceSosAlert } from "../../services/policeService";
 import type { Incident } from "../../types/incident";
-import { getIncidentCoordinates, getIncidentCreatedAt, getIncidentId, getIncidentLocation, getIncidentStatus, getIncidentTitle } from "../../types/incident";
+import { getIncidentCoordinates, getIncidentCreatedAt, getIncidentId, getIncidentLocation, getIncidentStatus, getIncidentTitle, getPoliceAcceptance } from "../../types/incident";
 import EmergencyAlert from "./support/EmergencyAlert";
+import { isEmergencyIncident } from "./support/emergency";
 import { primeEmergencySound } from "./support/emergencySound";
 import PoliceIncidentDialog from "./police/PoliceIncidentDialog";
 import PoliceReportDialog from "./police/PoliceReportDialog";
@@ -47,6 +48,8 @@ function PoliceDashboard() {
   const [showReport, setShowReport] = useState(false);
   const [accepting, setAccepting] = useState<Record<string, boolean>>({});
   const acceptingRef = useRef(new Set<string>());
+  const [declining, setDeclining] = useState<Record<string, boolean>>({});
+  const decliningRef = useRef(new Set<string>());
   const [completing, setCompleting] = useState<Record<string, boolean>>({});
   const completingRef = useRef(new Set<string>());
   const [acceptanceError, setAcceptanceError] = useState("");
@@ -92,9 +95,33 @@ function PoliceDashboard() {
     primeEmergencySound();
     const initialLoad = window.setTimeout(() => void loadIncidents(), 0);
     const interval = window.setInterval(() => void loadIncidents(true), 5000);
-    const stopRealtime = watchPoliceReports(() => void loadIncidents());
+    const stopRealtime = watchPoliceReports(
+      () => void loadIncidents(),
+      (eventName, payload) => {
+        if (!payload || typeof payload !== "object") return;
+        const data = payload as Record<string, unknown>;
+        if (eventName === "PriorityDispatchAssigned" && data.incident && typeof data.incident === "object") {
+          const incoming = data.incident as Incident;
+          const incomingId = getIncidentId(incoming);
+          if (incomingId) {
+            setIncidents((current) => [incoming, ...current.filter((item) => getIncidentId(item) !== incomingId)]);
+          }
+        } else if (eventName === "PriorityDispatchClosed") {
+          const closedId = typeof data.incidentId === "string" ? data.incidentId : "";
+          const acceptedBy = typeof data.acceptedByPoliceId === "string" ? data.acceptedByPoliceId : "";
+          const acceptedByName = typeof data.acceptedByName === "string" ? data.acceptedByName : "";
+          if (closedId) {
+            setSosAlerts((current) => current.filter((entry) => getIncidentId(entry.Incident) !== closedId));
+            setDismissedSosIds((current) => (current.includes(closedId) ? current : [...current, closedId]));
+            if (acceptedBy && user?.id && acceptedBy.toLowerCase() !== user.id.toLowerCase()) {
+              setNotice(acceptedByName ? `Vụ việc vừa được ${acceptedByName} tiếp nhận.` : "Vụ việc vừa được cán bộ khác tiếp nhận.");
+            }
+          }
+        }
+      },
+    );
     return () => { stopRealtime(); window.clearTimeout(initialLoad); window.clearInterval(interval); requestRef.current?.abort(); };
-  }, [loadIncidents]);
+  }, [loadIncidents, user?.id]);
 
   const counts = useMemo(() => {
     const values = { all: incidents.length, new: 0, processing: 0, completed: 0 };
@@ -147,19 +174,82 @@ function PoliceDashboard() {
       void loadIncidents();
     }
   }
+
+  async function declineReport(incident: Incident) {
+    const id = getIncidentId(incident);
+    if (decliningRef.current.has(id)) return;
+    decliningRef.current.add(id);
+    setDeclining((current) => ({ ...current, [id]: true }));
+    setAcceptanceError("");
+    try {
+      const result = await declinePolicePriority(id);
+      dismissSosAlert(id);
+      setSosAlerts((current) => current.filter((entry) => getIncidentId(entry.Incident) !== id));
+      setIncidents((items) => items.map((item) => getIncidentId(item) === id
+        ? {
+            ...item,
+            dispatchPhase: result.dispatchPhase,
+            isPriorityForMe: result.isPriorityForMe,
+            priorityExpiresAt: result.priorityExpiresAt,
+            dispatchWindowExpiresAt: result.dispatchWindowExpiresAt,
+            serverNow: result.serverNow,
+            declinedByMe: true,
+          }
+        : item));
+      setNotice(result.message || "Đã từ chối lượt ưu tiên và mở rộng cho cán bộ lân cận.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Không thể từ chối lượt ưu tiên.";
+      setAcceptanceError(message);
+      dismissSosAlert(id);
+      void loadIncidents();
+      throw error;
+    } finally {
+      decliningRef.current.delete(id);
+      setDeclining((current) => ({ ...current, [id]: false }));
+      void loadIncidents();
+    }
+  }
+
   const currentDetail = detail ? incidents.find((item) => getIncidentId(item) === getIncidentId(detail)) || detail : null;
 
-  const pendingSosAlerts = useMemo(
-    () => sosAlerts.filter((entry) => !dismissedSosIds.includes(getIncidentId(entry.Incident))),
-    [sosAlerts, dismissedSosIds],
-  );
-  const activeSosEntry = pendingSosAlerts[0] || null;
-  const activeSosIncident = useMemo<Incident | null>(() => {
-    if (!activeSosEntry) return null;
-    return activeSosEntry.IotCamera && !activeSosEntry.Incident.SosCamera && !activeSosEntry.Incident.sosCamera
-      ? { ...activeSosEntry.Incident, SosCamera: activeSosEntry.IotCamera, sosCamera: activeSosEntry.IotCamera }
-      : activeSosEntry.Incident;
-  }, [activeSosEntry]);
+  // Gop ca SOS assigned va bao cao thuong cua Nguoi dan dang trong cua so uu tien/mo rong (chua ai nhan, chua tu choi).
+  const alertQueue = useMemo<Incident[]>(() => {
+    const byId = new Map<string, Incident>();
+    for (const entry of sosAlerts) {
+      const id = getIncidentId(entry.Incident);
+      const phase = entry.dispatchPhase ?? entry.Incident.dispatchPhase;
+      if (!id || dismissedSosIds.includes(id) || entry.declinedByMe || entry.Incident.declinedByMe) continue;
+      if (phase === "closed" || getPoliceAcceptance(entry.Incident)) continue;
+      const merged: Incident = {
+        ...entry.Incident,
+        SosCamera: entry.Incident.SosCamera ?? entry.IotCamera ?? null,
+        sosCamera: entry.Incident.sosCamera ?? entry.IotCamera ?? null,
+        dispatchPhase: entry.dispatchPhase ?? entry.Incident.dispatchPhase,
+        isPriorityForMe: entry.isPriorityForMe ?? entry.Incident.isPriorityForMe,
+        priorityExpiresAt: entry.priorityExpiresAt ?? entry.Incident.priorityExpiresAt,
+        dispatchWindowExpiresAt: entry.dispatchWindowExpiresAt ?? entry.Incident.dispatchWindowExpiresAt,
+        serverNow: entry.serverNow ?? entry.Incident.serverNow,
+        declinedByMe: entry.declinedByMe ?? entry.Incident.declinedByMe,
+      };
+      byId.set(id, merged);
+    }
+    for (const item of incidents) {
+      const id = getIncidentId(item);
+      if (!id || byId.has(id) || dismissedSosIds.includes(id) || item.declinedByMe) continue;
+      if (getPoliceAcceptance(item) || getStatusGroup(getIncidentStatus(item)) === "completed") continue;
+      if (item.dispatchPhase === "primary_exclusive" || item.dispatchPhase === "expanded") {
+        byId.set(id, item);
+      }
+    }
+    return Array.from(byId.values()).sort((a, b) => {
+      const aPri = a.dispatchPhase === "primary_exclusive" && a.isPriorityForMe ? 0 : 1;
+      const bPri = b.dispatchPhase === "primary_exclusive" && b.isPriorityForMe ? 0 : 1;
+      if (aPri !== bPri) return aPri - bPri;
+      return Number(isEmergencyIncident(b)) - Number(isEmergencyIncident(a));
+    });
+  }, [sosAlerts, incidents, dismissedSosIds]);
+
+  const activeSosIncident = alertQueue[0] || null;
 
   function dismissSosAlert(id: string) {
     setDismissedSosIds((current) => (current.includes(id) ? current : [...current, id]));
@@ -206,7 +296,7 @@ function PoliceDashboard() {
           {isLoading && !incidents.length ? <p className="police-empty" role="status">Đang tải danh sách vụ việc...</p> : null}
           {!isLoading && !error && !visibleIncidents.length ? <div className="police-empty"><AdminIcon name="file" /><p>{incidents.length ? "Không có vụ việc phù hợp với bộ lọc." : "Chưa có vụ việc trong khu vực."}</p></div> : null}
           <p className={`police-location-note ${hasPolicePosition ? "is-ready" : ""}`} role="status"><AdminIcon name="mapPin" />{hasPolicePosition ? `Khoảng cách đường thẳng từ GPS bản đồ · Sai số khoảng ±${Math.round(policePosition!.accuracy)} m. Báo cáo thiếu tọa độ xếp cuối.` : "Chưa có GPS Police đủ mới và chính xác (tối đa 2 phút, sai số ≤ 500 m). Giữ thứ tự Backend; chưa tính khoảng cách."}</p>
-          <div className="police-reports-scroll">{rankedIncidents.map(({ item: incident, distance }, index) => <PoliceCaseCard key={getIncidentId(incident)} incident={incident} accepting={!!accepting[getIncidentId(incident)]} completing={!!completing[getIncidentId(incident)]} onAccept={() => void acceptReport(incident)} onComplete={() => void completeReport(incident)} distance={distance} nearest={hasPolicePosition && index === 0 && distance !== null} selected={!!mapTarget && getIncidentId(mapTarget) === getIncidentId(incident)} onDetails={() => { setOpenPhotos(false); setDetail(incident); }} onPhotos={() => { setOpenPhotos(true); setDetail(incident); }} onMap={() => showOnMap(incident)} />)}</div>
+          <div className="police-reports-scroll">{rankedIncidents.map(({ item: incident, distance }, index) => <PoliceCaseCard key={getIncidentId(incident)} incident={incident} accepting={!!accepting[getIncidentId(incident)]} completing={!!completing[getIncidentId(incident)]} declining={!!declining[getIncidentId(incident)]} onAccept={() => void acceptReport(incident)} onComplete={() => void completeReport(incident)} onDecline={() => void declineReport(incident).catch(() => undefined)} distance={distance} nearest={hasPolicePosition && index === 0 && distance !== null} selected={!!mapTarget && getIncidentId(mapTarget) === getIncidentId(incident)} onDetails={() => { setOpenPhotos(false); setDetail(incident); }} onPhotos={() => { setOpenPhotos(true); setDetail(incident); }} onMap={() => showOnMap(incident)} />)}</div>
         </section>
         <section className="police-map-area" ref={mapArea} aria-label="Bản đồ điều hành">{mapTarget ? <div className="police-map-selection" role="status"><AdminIcon name="mapPin" /><span>{getIncidentTitle(mapTarget)}</span><button type="button" aria-label="Bỏ chọn vị trí" onClick={() => setMapTarget(null)}><AdminIcon name="close" /></button></div> : null}<MapView className="police-operation-map" center={mapCenter} zoom={mapTarget ? 15 : 12} currentLocationLabel="Vị trí hiện tại của cảnh sát" defaultToCurrentLocation={!mapTarget} incidents={incidents} selectedIncident={mapTarget} role="police" onPolicePosition={receivePolicePosition} policeShiftStatus={policeShift.shift?.Status} showModeControls={false} title="Vị trí đơn vị và vụ việc TP.HCM" />{mapTarget ? <p className="police-map-note">{getIncidentCoordinates(mapTarget)?.slice().reverse().join(", ")} · Chọn điểm vụ việc trên bản đồ để xem thông tin và chỉ đường.</p> : null}</section>
       </div>
@@ -214,13 +304,18 @@ function PoliceDashboard() {
       <section className="police-history-stats" aria-label="Thống kê lịch sử"><article><span className="police-icon-label"><AdminIcon name="file" />Cập nhật gần nhất bởi bạn</span><strong>{history.length}</strong></article><article><span className="police-icon-label"><AdminIcon name="check" />Hoàn thành</span><strong>{history.filter((item) => getStatusGroup(getIncidentStatus(item)) === "completed").length}</strong></article><article><span className="police-icon-label"><AdminIcon name="clock" />Chưa hoàn thành</span><strong>{history.filter((item) => getStatusGroup(getIncidentStatus(item)) !== "completed").length}</strong></article></section>
       <section className="police-panel police-history"><div className="police-panel-heading"><div><p className="police-eyebrow">Danh sách</p><h3>Vụ việc bạn cập nhật</h3></div><div className="police-filters" aria-label="Lọc lịch sử">{(["all", "week", "month"] as const).map((value) => <button type="button" key={value} aria-pressed={period === value} onClick={() => setPeriod(value)}><AdminIcon name={value === "all" ? "filter" : "clock"} />{value === "all" ? "Tất cả" : value === "week" ? "Tuần này" : "Tháng này"}</button>)}</div></div><div className="police-table-scroll"><table><thead><tr><th>Mã vụ việc</th><th>Loại / địa chỉ</th><th>Cập nhật lúc</th><th>Trạng thái</th><th><span className="police-sr-only">Thao tác</span></th></tr></thead><tbody>{visibleHistory.map((incident) => <tr key={getIncidentId(incident)}><td className="police-case-id">#{getIncidentId(incident).slice(0, 8).toUpperCase()}</td><td><strong>{getIncidentTitle(incident)}</strong><small>{getIncidentLocation(incident)}</small></td><td>{formatPoliceTime(incident.UpdatedAt || getIncidentCreatedAt(incident))}</td><td><span className={`police-badge police-tone-${getStatusGroup(getIncidentStatus(incident))}`}>{statusLabels[getStatusGroup(getIncidentStatus(incident))]}</span></td><td><button type="button" className="police-detail-link" onClick={() => { setOpenPhotos(false); setDetail(incident); }} aria-label={`Chi tiết ${getIncidentTitle(incident)}`}>Chi tiết <AdminIcon name="chevronRight" /></button></td></tr>)}</tbody></table></div>{!isLoading && !visibleHistory.length ? <p className="police-empty">Chưa có vụ việc bạn cập nhật trong khoảng thời gian này.</p> : null}<p className="police-history-note">Danh sách dựa trên người cập nhật gần nhất, chưa phải toàn bộ lịch sử tham gia xử lý.</p></section>
     </>}
-    {detail ? <PoliceIncidentDialog key={getIncidentId(detail)} incident={currentDetail!} accepting={!!accepting[getIncidentId(detail)]} completing={!!completing[getIncidentId(detail)]} onAccept={() => void acceptReport(currentDetail!)} onComplete={() => void completeReport(currentDetail!)} initiallyOpenPhotos={openPhotos} onClose={() => setDetail(null)} onShowMap={showOnMap} /> : null}
+    {detail ? <PoliceIncidentDialog key={getIncidentId(detail)} incident={currentDetail!} accepting={!!accepting[getIncidentId(detail)]} completing={!!completing[getIncidentId(detail)]} declining={!!declining[getIncidentId(detail)]} onAccept={() => void acceptReport(currentDetail!)} onComplete={() => void completeReport(currentDetail!)} onDecline={() => void declineReport(currentDetail!).catch(() => undefined)} initiallyOpenPhotos={openPhotos} onClose={() => setDetail(null)} onShowMap={showOnMap} /> : null}
     {showReport ? <PoliceReportDialog onClose={() => setShowReport(false)} onCreated={(incident) => { setIncidents((items) => [incident, ...items.filter((item) => getIncidentId(item) !== getIncidentId(incident))]); setNotice("Đã tạo báo cáo hiện trường thành công."); setShowReport(false); }} /> : null}
     {activeSosIncident ? (
       <EmergencyAlert
         key={getIncidentId(activeSosIncident)}
         incident={activeSosIncident}
-        remaining={Math.max(0, pendingSosAlerts.length - 1)}
+        remaining={Math.max(0, alertQueue.length - 1)}
+        title={isEmergencyIncident(activeSosIncident) ? "Người dân cần hỗ trợ - Khẩn cấp" : "Vụ việc mới ưu tiên tiếp nhận"}
+        eyebrow={isEmergencyIncident(activeSosIncident)
+          ? `SOS · Lắc điện thoại 3 lần${alertQueue.length > 1 ? ` · còn ${alertQueue.length - 1} cảnh báo khác` : ""}`
+          : `Báo cáo Người dân · ${activeSosIncident.Category || "Sự cố mới"}${alertQueue.length > 1 ? ` · còn ${alertQueue.length - 1} vụ khác` : ""}`}
+        acceptLabel="Nhận vụ"
         onView={() => {
           const id = getIncidentId(activeSosIncident);
           dismissSosAlert(id);
@@ -228,6 +323,7 @@ function PoliceDashboard() {
           setDetail(activeSosIncident);
         }}
         onAccept={() => handleAcceptSosAlert(activeSosIncident)}
+        onDecline={() => declineReport(activeSosIncident)}
         onClose={() => dismissSosAlert(getIncidentId(activeSosIncident))}
       />
     ) : null}

@@ -212,3 +212,11 @@
 
 .police-button-complete { background:#16a34a; border-color:#16a34a; color:#fff; }
 .police-button-complete:hover:not(:disabled) { background:#15803d; border-color:#15803d; }
+
+.police-report-card.is-priority-exclusive { border-color:#ff385c88; box-shadow:0 0 0 1px #ff385c33; }
+.police-priority-strip { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; margin:6px 0 8px; border-radius:8px; font-size:12px; font-weight:700; }
+.police-priority-strip.is-exclusive { background:#ff385c24; border:1px solid #ff385c66; color:#ff8fa3; }
+.police-priority-strip.is-expanded { background:#f59e0b1f; border:1px solid #f59e0b55; color:#fcd34d; }
+.police-priority-strip strong { font-variant-numeric:tabular-nums; color:#fff; }
+.police-button-decline { border-color:#ff385c66; color:#ff8fa3; }
+.police-button-decline:hover:not(:disabled) { background:#ff385c22; color:#fff; }

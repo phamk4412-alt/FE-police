@@ -3,13 +3,24 @@ import { getAuthToken } from "../auth/authToken";
 import { API_URL } from "./api";
 
 // The existing hub is the notification source; REST remains authoritative.
-function watchIncidentFeed(refresh: () => void, events: string[], fallbackInterval: number) {
+function watchIncidentFeed(
+  refresh: () => void,
+  events: string[],
+  fallbackInterval: number,
+  onEvent?: (eventName: string, payload?: unknown) => void,
+) {
   let disposed = false;
   let retry: ReturnType<typeof setTimeout> | undefined;
   const connection = new HubConnectionBuilder()
     .withUrl(`${API_URL}/hubs/incidents`, { accessTokenFactory: () => getAuthToken() || "" })
     .withAutomaticReconnect().configureLogging(LogLevel.Error).build();
-  for (const event of events) connection.on(event, refresh);
+  for (const event of events) {
+    connection.on(event, (payload?: unknown) => {
+      if (disposed) return;
+      onEvent?.(event, payload);
+      refresh();
+    });
+  }
   connection.onreconnected(refresh);
   async function start() {
     if (disposed) return;
@@ -27,6 +38,13 @@ function watchIncidentFeed(refresh: () => void, events: string[], fallbackInterv
 }
 
 export function watchSupportReports(refresh: () => void) { return watchIncidentFeed(refresh, ["SupportReportsChanged"], 30000); }
-export function watchPoliceReports(refresh: () => void) { return watchIncidentFeed(refresh, ["IncidentCreated", "IncidentUpdated", "IncidentDeleted"], 0); }
+export function watchPoliceReports(refresh: () => void, onEvent?: (eventName: string, payload?: unknown) => void) {
+  return watchIncidentFeed(
+    refresh,
+    ["IncidentCreated", "IncidentUpdated", "IncidentDeleted", "PriorityDispatchAssigned", "PriorityDispatchExpanded", "PriorityDispatchClosed"],
+    0,
+    onEvent,
+  );
+}
 export function watchPursuits(refresh: () => void) { return watchIncidentFeed(refresh, ["PursuitSightingCreated", "PursuitChanged", "PursuitDispatchCreated"], 15000); }
 export function watchPublicIncidents(refresh: () => void) { return watchIncidentFeed(refresh, ["PublicIncidentsChanged"], 0); }
