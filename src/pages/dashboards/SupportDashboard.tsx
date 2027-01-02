@@ -5,6 +5,7 @@ import DashboardStatCards, { type DashboardStatCardItem } from "../../components
 import DashboardLayout from "../../components/layout/DashboardLayout";
 import DutyWorkspace from "./support/DutyWorkspace";
 import EmergencyAlert from "./support/EmergencyAlert";
+import SupportDispatchModal from "./support/SupportDispatchModal";
 import { needsEmergencyPopup, sortByPriority } from "./support/emergency";
 import { primeEmergencySound } from "./support/emergencySound";
 import AdminIcon from "../../components/admin/AdminIcons";
@@ -52,6 +53,8 @@ function SupportDashboard() {
   const [statusByIncident, setStatusByIncident] = useState<Record<string, string>>({});
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
   const [dismissedSosIds, setDismissedSosIds] = useState<string[]>([]);
+  const [dispatchIncidentId, setDispatchIncidentId] = useState<string | null>(null);
+  const [dispatchRefreshToken, setDispatchRefreshToken] = useState(0);
 
   useEffect(() => {
     primeEmergencySound();
@@ -84,7 +87,14 @@ function SupportDashboard() {
       loading = false;
     }
     void refresh();
-    const stop = watchSupportReports(() => void refresh());
+    const stop = watchSupportReports(
+      () => void refresh(),
+      (eventName) => {
+        if (eventName === "SupportDispatchUpdated") {
+          setDispatchRefreshToken((value) => value + 1);
+        }
+      },
+    );
     return () => { isMounted = false; stop(); };
   }, [location.pathname]);
 
@@ -223,9 +233,25 @@ function SupportDashboard() {
 
       <DutyWorkspace incidents={incidents} selectedIncident={selectedIncident} statusByIncident={statusByIncident}
         loadState={loadState} onSelect={handleSelectIncident} onDelete={handleDeleteCase} onIotCallAttempt={handleIotCallAttempt}
+        onOpenDispatch={(incident) => setDispatchIncidentId(getIncidentId(incident))}
         actions={statusActions.map((action, index) => ({ label: index === 0 ? "Tiếp nhận xử lý" : getActionLabel(action), icon: statusActionIcons[index],
           active: selectedIncident ? statusByIncident[getIncidentId(selectedIncident)] === getStoredStatus(action) : false,
           onClick: () => handleStatusAction(action) }))} />
+      {dispatchIncidentId && (
+        <SupportDispatchModal
+          key={dispatchIncidentId}
+          incidentId={dispatchIncidentId}
+          refreshToken={dispatchRefreshToken}
+          onClose={() => setDispatchIncidentId(null)}
+          onMutated={() => {
+            void getSupportIncidents().then((items) => {
+              const sorted = sortByPriority(items);
+              setIncidents(sorted);
+              saveSupportCases(sorted);
+            }).catch(() => undefined);
+          }}
+        />
+      )}
       {activeSosAlert && (
         <EmergencyAlert
           key={getIncidentId(activeSosAlert)}

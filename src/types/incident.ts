@@ -36,6 +36,8 @@ export interface Incident {
   dispatchWindowExpiresAt?: string | null;
   serverNow?: string | null;
   declinedByMe?: boolean | null;
+  activeDispatchCount?: number;
+  verificationStatus?: string | null;
   source?: string;
   PoliceAcceptance?: PoliceAcceptance | null;
   policeAcceptance?: PoliceAcceptance | null;

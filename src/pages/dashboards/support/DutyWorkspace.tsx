@@ -53,16 +53,15 @@ function ImagePreview({ url, onClose }: { url: string; onClose: () => void }) {
     <button type="button" autoFocus onClick={onClose}><AdminIcon name="close" /> Đóng ảnh</button><img src={url} alt="Ảnh hiện trường phóng to" />
   </dialog>;
 }
-export default function DutyWorkspace({ incidents, selectedIncident, statusByIncident, loadState, onSelect, onDelete, onIotCallAttempt, actions }: {
+export default function DutyWorkspace({ incidents, selectedIncident, statusByIncident, loadState, onSelect, onDelete, onIotCallAttempt, onOpenDispatch, actions }: {
   incidents: Incident[]; selectedIncident: Incident | null; statusByIncident: Record<string, string>; loadState: "loading" | "ready" | "error";
-  onSelect: (incident: Incident) => void; onDelete: (id: string) => void; actions: Action[];
+  onSelect: (incident: Incident) => void; onDelete: (id: string) => void; onOpenDispatch: (incident: Incident) => void; actions: Action[];
   onIotCallAttempt: (id: string, outcome: IotCallOutcome, note: string) => Promise<void>;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [priority, setPriority] = useState<"all" | "emergency" | "normal">("all");
   const [preview, setPreview] = useState<string | null>(null);
-  const detailsRef = useRef<HTMLDivElement>(null);
   const statusOf = (item: Incident) => statusByIncident[getIncidentId(item)] || getIncidentStatus(item);
   const filters = [{ key: "all", label: "Tất cả", test: () => true }, { key: "new", label: "Mới", test: (item: Incident) => fresh.test(statusOf(item)) }, { key: "active", label: "Đang xử lý", test: (item: Incident) => !completed.test(statusOf(item)) && !fresh.test(statusOf(item)) }, { key: "done", label: "Hoàn thành", test: (item: Incident) => completed.test(statusOf(item)) }];
   const priorities = [{ key: "all", label: "Tất cả mức độ", test: () => true }, { key: "emergency", label: "Khẩn cấp", test: isEmergencyIncident }, { key: "normal", label: "Thường", test: (item: Incident) => !isEmergencyIncident(item) }] as const;
@@ -96,7 +95,7 @@ export default function DutyWorkspace({ incidents, selectedIncident, statusByInc
       <header className="duty-detail-heading"><div><p className="eyebrow">Chi tiết báo cáo</p><h3>{id || "Chưa chọn báo cáo"}</h3></div>{selectedIncident && <span className={`duty-status ${completed.test(statusOf(selectedIncident)) ? "is-done" : ""}`}><AdminIcon name="activity" />{statusLabel(statusOf(selectedIncident))}</span>}</header>
       {selectedIncident ? <><div className="duty-detail-body" key={id}>
         <Gallery key={id} urls={getIncidentImageUrls(selectedIncident)} photos={selectedIncident.photos || []} onPreview={setPreview} />
-        <div className="duty-information" ref={detailsRef} tabIndex={-1}>
+        <div className="duty-information">
           {iotAlert && selectedIncident && <IotAlertPanel alert={iotAlert} waiting={/^verifying$/i.test(statusOf(selectedIncident))}
             onCallAttempt={(outcome, note) => onIotCallAttempt(id, outcome, note)} />}
           <div className="duty-incident-type"><span className="duty-category-icon"><AdminIcon name={categoryIcon(getIncidentCategory(selectedIncident))} /></span><div><small>Loại sự cố</small><strong>{getIncidentCategory(selectedIncident)}</strong></div></div>
@@ -121,7 +120,7 @@ export default function DutyWorkspace({ incidents, selectedIncident, statusByInc
           <Info icon="file" title="Mô tả hiện trường"><p className="duty-description">{getIncidentDetail(selectedIncident) || "Chưa có mô tả hiện trường."}</p></Info>
           {!iotAlert && <div className="duty-ai"><h4><AdminIcon name="star" />Nhận diện AI</h4><span>Chưa có kết quả nhận diện</span><p>Chưa có dữ liệu nhận diện trong báo cáo hiện tại.</p></div>}
         </div>
-      </div><footer className="duty-actions"><span><AdminIcon name="refresh" /> Dữ liệu theo báo cáo hiện có</span><div><button className="btn btn-secondary duty-dispatch" type="button" disabled title="Chức năng đang phát triển"><AdminIcon name="send" />Điều phối · Đang phát triển</button><button className="btn btn-secondary" type="button" onClick={() => { detailsRef.current?.scrollIntoView({ block: "nearest" }); detailsRef.current?.focus({ preventScroll: true }); }}><AdminIcon name="file" />Xem hồ sơ</button>{actions.map((action, index) => <button key={action.label} type="button" className={`btn ${action.active || index === 0 ? "btn-primary" : "btn-secondary"}`} onClick={action.onClick}><AdminIcon name={action.icon} />{action.label}</button>)}</div></footer></> : <div className="duty-empty"><AdminIcon name="review" /><strong>Chọn một báo cáo để bắt đầu</strong><p>Ảnh hiện trường và thông tin chi tiết sẽ hiển thị tại đây.</p></div>}
+      </div><footer className="duty-actions"><span><AdminIcon name="refresh" /> Dữ liệu theo báo cáo hiện có</span><div><button className="btn btn-primary duty-dispatch" type="button" onClick={() => onOpenDispatch(selectedIncident)}><AdminIcon name="send" />Điều phối{(selectedIncident.activeDispatchCount ?? 0) > 0 ? ` (${selectedIncident.activeDispatchCount})` : ""}</button>{actions.map((action) => <button key={action.label} type="button" className={`btn ${action.active ? "btn-primary" : "btn-secondary"}`} onClick={action.onClick}><AdminIcon name={action.icon} />{action.label}</button>)}</div></footer></> : <div className="duty-empty"><AdminIcon name="review" /><strong>Chọn một báo cáo để bắt đầu</strong><p>Ảnh hiện trường và thông tin chi tiết sẽ hiển thị tại đây.</p></div>}
     </section>
     {preview && <ImagePreview url={preview} onClose={() => setPreview(null)} />}
   </div>;

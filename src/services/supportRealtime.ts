@@ -43,7 +43,9 @@ function watchIncidentFeed(
   return () => { disposed = true; clearTimeout(retry); clearTimeout(refreshDebounce); clearInterval(fallback); document.removeEventListener("visibilitychange", visible); window.removeEventListener("online", scheduleRefresh); void connection.stop(); };
 }
 
-export function watchSupportReports(refresh: () => void) { return watchIncidentFeed(refresh, ["SupportReportsChanged"], 30000); }
+export function watchSupportReports(refresh: () => void, onEvent?: (eventName: string, payload?: unknown) => void) {
+  return watchIncidentFeed(refresh, ["SupportReportsChanged", "SupportDispatchUpdated"], 30000, onEvent);
+}
 export function watchPoliceReports(refresh: () => void, onEvent?: (eventName: string, payload?: unknown) => void) {
   return watchIncidentFeed(
     refresh,
